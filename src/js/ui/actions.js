@@ -8,11 +8,14 @@ import { plural } from "../lib/util.js";
 import * as store from "../store.js";
 import { linkElement } from "./focus.js";
 import { fetchPageDetails, fetchSiteDetails } from "./site-details.js";
+import { ensureServer, isRunning, stopServer } from "./servers.js";
 import { showToast } from "./toast.js";
 
 const LAUNCH_ANIMATION_MS = 500;
 
 export async function openLink(link) {
+  // A dev-server link starts its server first if nothing answers yet.
+  if (link.server && !(await ensureServer(link))) return;
   try {
     await openUrl(link.url);
   } catch (e) {
@@ -38,6 +41,7 @@ export async function openAll(links) {
 }
 
 export function deleteLink(link) {
+  if (isRunning(link.id)) stopServer(link);
   const restore = store.deleteLink(link.id);
   showToast(`Deleted ${displayName(link)}`, { label: "Undo", run: restore });
 }

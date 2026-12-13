@@ -13,9 +13,9 @@ pub enum Error {
     Opener(#[from] tauri_plugin_opener::Error),
     #[error(transparent)]
     Http(#[from] reqwest::Error),
-    /// A backup problem, already worded for the person.
+    /// A problem already worded for the person, e.g. from backups or dev servers.
     #[error("{0}")]
-    Backup(String),
+    Message(String),
     #[error("Couldn't use the system keychain: {0}")]
     Keychain(#[from] keyring::Error),
     #[error(transparent)]

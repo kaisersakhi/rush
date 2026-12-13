@@ -40,7 +40,7 @@ fn connected_store(app: &AppHandle) -> Result<(Store, settings::Settings)> {
     let config = settings
         .config
         .as_ref()
-        .ok_or_else(|| Error::Backup("Backups aren't set up".into()))?;
+        .ok_or_else(|| Error::Message("Backups aren't set up".into()))?;
     let secret = settings::secret(&config.access_key_id)?;
     Ok((Store::new(config, &secret)?, settings))
 }
@@ -60,7 +60,7 @@ pub fn backup_status(app: AppHandle) -> Result<Option<Status>> {
 pub async fn backup_connect(app: AppHandle, config: Config, secret: String) -> Result<Vec<Backup>> {
     let secret = match secret.trim() {
         "" => settings::secret(&config.access_key_id)
-            .map_err(|_| Error::Backup("Enter the secret access key".into()))?,
+            .map_err(|_| Error::Message("Enter the secret access key".into()))?,
         secret => secret.to_string(),
     };
     let backups = Store::new(&config, &secret)?.list().await?;

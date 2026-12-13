@@ -3,6 +3,7 @@ mod active_tab;
 mod backup;
 mod browser;
 mod capture;
+mod devserver;
 mod error;
 mod metadata;
 mod quick_save;
@@ -36,8 +37,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(capture::Pending::default())
         .manage(quick_save::Panel::default())
+        .manage(devserver::Servers::default())
         .setup(|app| {
             quick_save::create(app.handle())?;
             let handle = app.handle().clone();
@@ -62,6 +65,12 @@ pub fn run() {
             metadata::fetch_metadata,
             capture::take_captures,
             capture::send_notification,
+            devserver::port_open,
+            devserver::start_server,
+            devserver::trust_command,
+            devserver::stop_server,
+            devserver::running_servers,
+            devserver::server_output,
             backup::backup_status,
             backup::backup_connect,
             backup::backup_disconnect,
@@ -96,12 +105,15 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            // Quitting stops the dev servers Rush started.
+            if let tauri::RunEvent::Exit = event {
+                devserver::stop_all(app);
+            }
             #[cfg(target_os = "macos")]
             if let (tauri::RunEvent::Reopen { .. }, Some(window)) = (&event, app.get_webview_window("main")) {
                 let _ = window.show();
                 let _ = window.set_focus();
             }
-            #[cfg(not(target_os = "macos"))]
-            let _ = (app, event);
+
         });
 }

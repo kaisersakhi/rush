@@ -9,6 +9,7 @@ A launcher for the web apps and deployments you open every day. Add an address a
 - **Folders.** Group links by project, client or team. Open a whole folder at once from its right-click menu.
 - **Keyboard first.** Press ⌘K (Ctrl+K on Windows and Linux), or just start typing, to jump to any link, folder or saved page.
 - **Quick to add.** Paste an address anywhere in the window, or drag a link in from your browser.
+- **Local dev servers.** A link can start the app you're developing: opening it runs your server's command if it isn't up yet, then opens the page. See [Local dev servers](#local-dev-servers).
 - **Later and Bookmarks.** Save pages from your browser without switching to Rush. See [Saving pages for later](#saving-pages-for-later).
 - **Backups.** Keep the latest 20 copies of your library in any S3-compatible storage. See [Backups](#backups).
 - **Help built in.** Press ? for an overview and every keyboard shortcut.
@@ -85,6 +86,22 @@ Rush isn't signed with a paid Apple or Microsoft certificate. If someone sends y
 - **macOS:** open Rush, then go to System Settings → Privacy & Security and click **Open Anyway**.
 - **Windows:** on the SmartScreen prompt, click **More info**, then **Run anyway**.
 
+## Local dev servers
+
+A link can start the app you're working on, so opening it works whether or not its server is running.
+
+1. Add a link with the address your server uses, like `http://localhost:3000`.
+2. In the link's editor, turn on **Start a local server when I open this**. Choose the project folder and enter the command you'd type in a terminal there: `bin/rails server`, `mix phx.server`, `npm run dev`, and so on.
+
+When you open the link, Rush checks whether anything answers on that address's port. If something does, it opens the page straight away. If not, Rush runs the command in the folder, waits for the port to answer (up to two minutes), then opens the page. If the server stops or never answers, Rush says so, and **Show output** displays what the server printed.
+
+- Commands run through your own shell as a login shell, so version managers like asdf, mise, rbenv and nvm work as they do in a terminal.
+- A green dot on the tile means a server Rush started is running; it pulses while starting. Right-click the tile to stop or restart it, or to show its output.
+- **Rush stops the servers it started when you quit it**, including anything those servers started. Servers you started yourself, in a terminal for instance, are never touched.
+- Output is kept in `server-logs/` in Rush's data folder, one file per link, replaced each time the server starts.
+
+**Commands from elsewhere ask first.** Your library can come from a backup, and a command in it runs programs on your computer. So Rush runs a command without asking only if it was typed on this computer. Rush keeps a fingerprint of each command you type, in `trusted-commands.json`, which is never backed up. Any other command, such as one restored from a backup, shows a **Run this command?** confirmation with the folder and command in full before it first runs.
+
 ## Saving pages for later
 
 Next to your launcher links, Rush keeps two lists of saved pages:
@@ -127,7 +144,7 @@ From then on:
 
 ## Where your links are kept
 
-Your links, folders and saved pages live in one file, `library.json`. Backup settings are in `backup.json` beside it. Your library leaves your computer only if you turn on backups, and then only to your own bucket. Rush also visits each site once to fetch its name and icon.
+Your links, folders and saved pages live in one file, `library.json`. Beside it are `backup.json` (backup settings), `trusted-commands.json` (fingerprints of dev-server commands typed on this computer) and `server-logs/` (dev-server output). Your library leaves your computer only if you turn on backups, and then only to your own bucket. Rush also visits each site once to fetch its name and icon.
 
 | System | Location |
 | --- | --- |
@@ -170,6 +187,7 @@ The interface in `src/` is plain HTML, CSS and JavaScript, so there's no Node bu
 cd src-tauri && cargo test                 # Rust, offline
 npm test                                   # interface logic (needs Node, no packages)
 cd src-tauri && cargo test -- --ignored finds_icons_for_real_sites   # fetches real sites
+cd src-tauri && cargo test -- --ignored starts_and_stops_a_server   # runs python3 through your login shell
 ```
 
 The backup test talks to a real S3 server. To run it against a throwaway local one, using [rclone](https://rclone.org):

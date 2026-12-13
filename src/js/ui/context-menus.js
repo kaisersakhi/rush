@@ -6,6 +6,7 @@ import * as actions from "./actions.js";
 import { openFolderEditor } from "./folder-editor.js";
 import { openLinkEditor } from "./link-editor.js";
 import { SEPARATOR, showMenu } from "./menu.js";
+import { isRunning, restartServer, showOutput, stopServer } from "./servers.js";
 
 export function showLinkMenu(link, point) {
   showMenu(point, [
@@ -15,6 +16,7 @@ export function showLinkMenu(link, point) {
     { label: "Edit…", icon: "edit", shortcut: "⌘E", run: () => openLinkEditor({ link }) },
     { label: link.pinned ? "Unpin" : "Pin", icon: "pin", shortcut: "⌘D", run: () => actions.togglePin(link) },
     { label: "Refresh name and icon", icon: "refresh", run: () => actions.refreshLink(link) },
+    ...serverItems(link),
     SEPARATOR,
     { heading: "Move to" },
     ...store.folders().map((folder) => ({
@@ -28,6 +30,20 @@ export function showLinkMenu(link, point) {
     SEPARATOR,
     { label: "Delete", icon: "trash", shortcut: "⌘⌫", danger: true, run: () => actions.deleteLink(link) },
   ]);
+}
+
+function serverItems(link) {
+  if (!link.server) return [];
+  const running = isRunning(link.id);
+  return [
+    SEPARATOR,
+    { heading: "Server" },
+    running
+      ? { label: "Stop server", icon: "stop", run: () => stopServer(link) }
+      : { label: "Start server and open", icon: "play", run: () => actions.openLink(link) },
+    running && { label: "Restart server", icon: "refresh", run: () => restartServer(link) },
+    { label: "Show output", icon: "terminal", run: () => showOutput(link) },
+  ].filter(Boolean);
 }
 
 export function showPageMenu(page, point) {

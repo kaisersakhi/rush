@@ -10,6 +10,7 @@ import { isStale, waitingFor } from "../domain/later.js";
 import { host, prettyUrl } from "../domain/url.js";
 import * as store from "../store.js";
 import { icon } from "./icons.js";
+import { isRunning, isStarting } from "./servers.js";
 
 /** The site's icon on a plate, or its first letter when there is no icon. */
 export function linkIcon(link, className) {
@@ -29,6 +30,14 @@ export const folderDot = (color) => html`<span class="fdot" style="--f:${color}"
 
 export const folderSwatch = (color) => html`<span class="nav-swatch" style="--f:${color}"></span>`;
 
+/** Dev-server links: a dot that is green while Rush's server runs, and pulses while it starts. */
+function serverMark(link) {
+  if (!link.server) return "";
+  const state = isStarting(link.id) ? "starting" : isRunning(link.id) ? "running" : "stopped";
+  const label = { starting: "Server starting", running: "Server running", stopped: "Starts a local server" }[state];
+  return html`<span class="server-dot ${state}" title="${label}" aria-label="${label}"></span>`;
+}
+
 const pinMark = (link) => (link.pinned ? html`<span class="pinned" aria-label="Pinned">${icon("pinned")}</span>` : "");
 
 /** Grid tile. With `preview`, it is inert (used inside the link editor). */
@@ -37,7 +46,7 @@ export function tile(link, { preview = false } = {}) {
   return html`<div class="tile" role="link"${interactive} style="--c:${linkColor(link)}" title="${link.url}">
     <div class="tile-band">
       ${linkIcon(link, "tile-icon")}
-      <div class="tile-flags">${pinMark(link)}${environmentBadge(link.env)}</div>
+      <div class="tile-flags">${serverMark(link)}${pinMark(link)}${environmentBadge(link.env)}</div>
       <span class="tile-go">${icon("launch")}</span>
     </div>
     <div class="tile-body">
@@ -53,7 +62,7 @@ export function row(link, { showFolder }) {
   return html`<div class="row" role="link" tabindex="0" draggable="true" data-link-id="${link.id}" style="--c:${linkColor(link)}" title="${link.url}">
     ${linkIcon(link, "row-icon")}
     <div class="row-main">
-      <span class="row-name">${displayName(link)}${pinMark(link)}</span>
+      <span class="row-name">${displayName(link)}${pinMark(link)}${serverMark(link)}</span>
       <span class="row-host">${prettyUrl(link.url)}</span>
     </div>
     <div class="row-env">${environmentBadge(link.env)}</div>

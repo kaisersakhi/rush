@@ -15,6 +15,8 @@ import { openFolderEditor } from "./folder-editor.js";
 import { focusLink } from "./focus.js";
 import { fetchSiteDetails } from "./site-details.js";
 import { hasModifier } from "../lib/platform.js";
+import { chooseFolder, trustCommand } from "../backend.js";
+import { showToast } from "./toast.js";
 
 const LOOKUP_DELAY_MS = 450;
 const NEW_FOLDER = "__new";
@@ -38,6 +40,7 @@ function createDraft(link, { url, folderId }) {
     color: link?.color ?? null,
     description: link?.description ?? "",
     pinned: link?.pinned ?? false,
+    server: link?.server ?? null, // { folder, command } for a local dev server
     loading: false, // waiting for a lookup of the current address
     lookup: null, // the in-flight lookup; replaced when the address changes
     savedId: null, // set when saved before the lookup finished
@@ -77,6 +80,26 @@ function template(d) {
           )}
         </div>
       </fieldset>
+      <fieldset class="field server-field">
+        <label class="check">
+          <input type="checkbox" name="serverOn" ${d.server && html`checked`} />
+          <span>Start a local server when I open this</span>
+        </label>
+        <div class="server-options" ${!d.server && html`hidden`}>
+          <label class="field">
+            <span class="field-label">Folder</span>
+            <span class="input-row">
+              <input name="serverFolder" type="text" spellcheck="false" placeholder="~/code/my-app" value="${d.server?.folder ?? ""}" />
+              <button type="button" class="ghost" data-choose-folder>Choose…</button>
+            </span>
+          </label>
+          <label class="field">
+            <span class="field-label">Command</span>
+            <input name="serverCommand" type="text" spellcheck="false" placeholder="bin/rails server, mix phx.server, npm run dev…" value="${d.server?.command ?? ""}" />
+          </label>
+          <p class="hint">If nothing answers at the address when you open this link, Rush runs the command in that folder, waits for the server, then opens the page. Rush stops the server when you quit it.</p>
+        </div>
+      </fieldset>
     </div>
     <footer class="sheet-foot">
       ${editing && html`<button type="button" class="ghost danger" data-delete>Delete</button>`}
@@ -114,6 +137,14 @@ function bind(form) {
     renderPreview();
   });
   folder.addEventListener("change", folderChanged);
+  form.elements.serverOn.addEventListener("change", (e) => {
+    $(".server-options", form).hidden = !e.target.checked;
+    if (e.target.checked && !form.elements.serverFolder.value) form.elements.serverFolder.focus();
+  });
+  $("[data-choose-folder]", form).onclick = async () => {
+    const path = await chooseFolder("Choose the project folder");
+    if (path) form.elements.serverFolder.value = path;
+  };
   $(".chips", form).addEventListener("change", (e) => {
     draft.env = e.target.value || null;
     draft.envTouched = true;
@@ -268,7 +299,11 @@ function save() {
     return;
   }
 
+  const server = serverFields();
+  if (server === undefined) return;
+
   const fields = {
+    server,
     url: address,
     name: form.elements.name.value.trim() || d.name || host(address),
     nameTouched: d.nameTouched,
@@ -280,6 +315,7 @@ function save() {
   };
   const isNew = !d.link;
   const saved = isNew ? store.addLink(fields) : store.updateLink(d.link.id, fields);
+  trustTypedCommand(d.link?.server, server);
 
   // Still looking the site up: let the lookup finish and fill in the saved link.
   if (d.loading) {
@@ -295,4 +331,29 @@ function save() {
     store.setSection(saved.folderId ? store.Section.folder(saved.folderId) : store.Section.ALL);
   }
   focusLink(saved.id, { arrived: isNew });
+}
+
+/* ---------------------------------------------------------------- local server */
+
+/** { folder, command }, null when off, or undefined (after saying why) when incomplete. */
+function serverFields() {
+  const { serverOn, serverFolder, serverCommand } = form.elements;
+  if (!serverOn.checked) return null;
+  const folder = serverFolder.value.trim();
+  const command = serverCommand.value.trim();
+  if (!folder || !command) {
+    setStatus("To start a local server, enter both its folder and its command", "warn");
+    (folder ? serverCommand : serverFolder).focus();
+    return undefined;
+  }
+  return { folder, command };
+}
+
+/**
+ * A command typed or changed here was written on this computer, so it may run
+ * without asking. One saved unchanged (say, restored from a backup) still asks first.
+ */
+function trustTypedCommand(before, after) {
+  if (!after || (before && before.folder === after.folder && before.command === after.command)) return;
+  trustCommand(after.folder, after.command).catch((e) => showToast(`Couldn't remember this command: ${e}`));
 }

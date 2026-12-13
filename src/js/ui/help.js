@@ -36,6 +36,12 @@ function template() {
       </section>
 
       <section>
+        <h3>Local dev servers</h3>
+        <p>A link can start the app you're developing. In the link's editor, turn on <strong>Start a local server</strong> and give it the project folder and its command, like <code>bin/rails server</code>, <code>mix phx.server</code> or <code>npm run dev</code>. When you open the link, Rush checks whether anything answers at its address. If not, it runs the command, waits for the server, then opens the page. A green dot means a server Rush started is running. Right-click to stop or restart it, or to see its output. Rush stops the servers it started when you quit.</p>
+        <p>A command that wasn't typed on this computer, for example one restored from a backup, asks for your OK before it first runs.</p>
+      </section>
+
+      <section>
         <h3>Later and Bookmarks</h3>
         <p><strong>Later</strong> is a queue for anything you want to come back to: an article to read, a product to try, a tab you would otherwise leave open. Mark one done with its ✓ and it moves to the Done group, or keep it by moving it to Bookmarks or adding it to the launcher. Items waiting more than two weeks are marked, and Rush can remind you weekly. <strong>Bookmarks</strong> are pages worth keeping. Both can go in your folders.</p>
         <p>${isMac

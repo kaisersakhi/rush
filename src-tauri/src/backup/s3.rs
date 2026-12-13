@@ -34,14 +34,14 @@ pub struct Store {
 impl Store {
     pub fn new(config: &Config, secret: &str) -> Result<Self> {
         let endpoint = Url::parse(config.endpoint.trim())
-            .map_err(|_| Error::Backup("The endpoint must be a full address, like https://…".into()))?;
+            .map_err(|_| Error::Message("The endpoint must be a full address, like https://…".into()))?;
         let style = if config.path_style { UrlStyle::Path } else { UrlStyle::VirtualHost };
         let region = match config.region.trim() {
             "" => "auto".to_string(),
             region => region.to_string(),
         };
         let bucket = Bucket::new(endpoint, style, config.bucket.trim().to_string(), region)
-            .map_err(|e| Error::Backup(format!("Check the endpoint and bucket name: {e}")))?;
+            .map_err(|e| Error::Message(format!("Check the endpoint and bucket name: {e}")))?;
         Ok(Self {
             bucket,
             credentials: Credentials::new(config.access_key_id.trim(), secret.trim()),
@@ -62,7 +62,7 @@ impl Store {
             }
             let body = self.send(self.http.get(action.sign(SIGNED_FOR))).await?.text().await?;
             let page = ListObjectsV2::parse_response(&body)
-                .map_err(|_| Error::Backup("The storage service sent a listing Rush couldn't read".into()))?;
+                .map_err(|_| Error::Message("The storage service sent a listing Rush couldn't read".into()))?;
             backups.extend(page.contents.into_iter().filter_map(|object| {
                 let saved_at = object.last_modified.as_deref().and_then(parse_time)?;
                 object.key.ends_with(NAME_SUFFIX).then(|| Backup {
@@ -102,14 +102,14 @@ impl Store {
 
     async fn send(&self, request: reqwest::RequestBuilder) -> Result<reqwest::Response> {
         let response = request.send().await.map_err(|e| {
-            Error::Backup(format!("Couldn't reach the storage service. Check the endpoint and your connection ({e})"))
+            Error::Message(format!("Couldn't reach the storage service. Check the endpoint and your connection ({e})"))
         })?;
         let status = response.status();
         if status.is_success() {
             return Ok(response);
         }
         let body = response.text().await.unwrap_or_default();
-        Err(Error::Backup(describe_failure(status.as_u16(), &body)))
+        Err(Error::Message(describe_failure(status.as_u16(), &body)))
     }
 }
 
