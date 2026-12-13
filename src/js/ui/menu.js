@@ -7,6 +7,7 @@
 import { $, $$, html, render } from "../lib/html.js";
 import { folderDot } from "./components.js";
 import { icon } from "./icons.js";
+import { keyLabel } from "../lib/platform.js";
 
 export const SEPARATOR = "separator";
 const EDGE = 8;
@@ -22,7 +23,7 @@ function itemMarkup(item) {
   return html`<button type="button" class="menu-item ${item.danger && "danger"}" data-action="${actions.length - 1}" ${item.disabled && html`disabled`}>
     <span class="menu-ic">${glyph}</span>
     <span class="menu-label">${item.label}</span>
-    ${item.shortcut && html`<kbd>${item.shortcut}</kbd>`}
+    ${item.shortcut && html`<kbd>${keyLabel(item.shortcut)}</kbd>`}
   </button>`;
 }
 

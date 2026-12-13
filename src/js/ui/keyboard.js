@@ -7,6 +7,7 @@ import { openFolderEditor } from "./folder-editor.js";
 import { openLinkEditor } from "./link-editor.js";
 import { isMenuOpen } from "./menu.js";
 import { openPalette } from "./palette.js";
+import { hasForeignModifier, hasModifier } from "../lib/platform.js";
 
 const toggleView = () => store.setPref("view", store.prefs().view === "grid" ? "list" : "grid");
 
@@ -30,7 +31,7 @@ const ON_LINK = [
 ];
 
 const matches = (e, { key, mod = false, shift = false }) =>
-  e.key.toLowerCase() === key && e.metaKey === mod && e.shiftKey === shift && !e.ctrlKey && !e.altKey;
+  e.key.toLowerCase() === key && hasModifier(e) === mod && e.shiftKey === shift && !hasForeignModifier(e) && !e.altKey;
 
 function showLinkMenuAt(link, el) {
   const { left, bottom } = el.getBoundingClientRect();
@@ -48,7 +49,7 @@ function handleKeydown(e) {
     e.preventDefault();
     return global.run();
   }
-  if (e.metaKey && /^[1-9]$/.test(e.key)) {
+  if (hasModifier(e) && /^[1-9]$/.test(e.key)) {
     e.preventDefault();
     const section = store.sectionOrder()[Number(e.key) - 1];
     if (section) store.setSection(section);

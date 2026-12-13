@@ -10,6 +10,8 @@ import { installQuickAdd } from "./ui/quick-add.js";
 import { installSidebar, renderSidebar } from "./ui/sidebar.js";
 import { dominantColor } from "./ui/site-details.js";
 import { showToast } from "./ui/toast.js";
+import { $$ } from "./lib/html.js";
+import { isMac, keyLabel } from "./lib/platform.js";
 
 function render() {
   renderSidebar();
@@ -32,6 +34,14 @@ function suppressDefaultContextMenu() {
   });
 }
 
+/** The static page is written with Mac shortcut labels; translate them for Windows/Linux. */
+function localizeShortcuts() {
+  for (const kbd of $$("kbd")) kbd.textContent = keyLabel(kbd.textContent);
+  for (const el of $$("[title*='⌘']")) el.title = el.title.replace(/\(([^)]+)\)/, (_, keys) => `(${keyLabel(keys)})`);
+}
+
+document.documentElement.dataset.platform = isMac ? "mac" : "other";
+localizeShortcuts();
 hydrateIcons();
 installDialogs();
 installMenu();

@@ -4,6 +4,7 @@ import { folderSwatch } from "./components.js";
 import { showFolderMenu } from "./context-menus.js";
 import { openFolderEditor } from "./folder-editor.js";
 import { icon } from "./icons.js";
+import { keyLabel } from "../lib/platform.js";
 
 const { Section } = store;
 const nav = $("#nav");
@@ -42,7 +43,7 @@ export function renderSidebar() {
       </div>
       <div class="nav-head">
         <span>Folders</span>
-        <button type="button" class="icon-btn" data-new-folder title="New folder (⇧⌘N)" aria-label="New folder">${icon("plus")}</button>
+        <button type="button" class="icon-btn" data-new-folder title="New folder (${keyLabel("⇧⌘N")})" aria-label="New folder">${icon("plus")}</button>
       </div>
       <div class="nav-group">
         ${folderItems.length

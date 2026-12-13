@@ -14,6 +14,7 @@ import { tile } from "./components.js";
 import { openFolderEditor } from "./folder-editor.js";
 import { focusLink } from "./focus.js";
 import { fetchSiteDetails } from "./site-details.js";
+import { hasModifier } from "../lib/platform.js";
 
 const LOOKUP_DELAY_MS = 450;
 const NEW_FOLDER = "__new";
@@ -123,7 +124,7 @@ function bind(form) {
     save();
   });
   form.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.metaKey) {
+    if (e.key === "Enter" && hasModifier(e)) {
       e.preventDefault();
       save();
     }

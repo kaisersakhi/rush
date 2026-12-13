@@ -3,11 +3,14 @@
   flex-direction: column;
   min-height: 0;
   padding: 0 10px 12px;
-  background: var(--sidebar-tint);
+  background: var(--sidebar-bg);
   border-right: 0.5px solid var(--line);
 }
-/* room for the traffic lights */
-.sidebar-top { flex: none; height: 52px; }
+.sidebar-top { flex: none; height: 14px; }
+
+/* macOS: the window draws a frosted sidebar and the traffic lights sit on top of it */
+:root[data-platform="mac"] .sidebar { background: var(--sidebar-tint); }
+:root[data-platform="mac"] .sidebar-top { height: 52px; }
 
 .jump {
   display: flex;

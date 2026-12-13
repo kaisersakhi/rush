@@ -12,6 +12,7 @@ import { environmentBadge, folderDot, folderSwatch, linkIcon } from "./component
 import { openFolderEditor } from "./folder-editor.js";
 import { icon } from "./icons.js";
 import { openLinkEditor } from "./link-editor.js";
+import { hasModifier, keyLabel } from "../lib/platform.js";
 
 const MAX_RESULTS = 40;
 const MAX_SUGGESTIONS = 10;
@@ -95,7 +96,7 @@ function resultMarkup(result, index) {
   return html`<div class="${cls}" ${attributes}>
     <span class="pal-icon pal-glyph">${icon(result.glyph)}</span>
     <span class="pal-text"><span class="pal-name">${result.label}</span></span>
-    ${result.shortcut && html`<kbd>${result.shortcut}</kbd>`}
+    ${result.shortcut && html`<kbd>${keyLabel(result.shortcut)}</kbd>`}
   </div>`;
 }
 
@@ -156,7 +157,7 @@ export function installPalette() {
       select(Math.max(0, Math.min(results.length - 1, selected + (down ? 1 : -1))));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      choose(results[selected], { edit: e.metaKey });
+      choose(results[selected], { edit: hasModifier(e) });
     }
   });
 
@@ -167,6 +168,6 @@ export function installPalette() {
 
   list.addEventListener("click", (e) => {
     const item = e.target.closest(".pal-item");
-    if (item) choose(results[Number(item.dataset.index)], { edit: e.metaKey });
+    if (item) choose(results[Number(item.dataset.index)], { edit: hasModifier(e) });
   });
 }

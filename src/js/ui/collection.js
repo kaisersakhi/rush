@@ -10,6 +10,7 @@ import { showLinkMenu, showSortMenu } from "./context-menus.js";
 import { focusedLinkElement, linkElement } from "./focus.js";
 import { icon } from "./icons.js";
 import { openLinkEditor } from "./link-editor.js";
+import { hasModifier, keyLabel } from "../lib/platform.js";
 
 const { Section } = store;
 const content = $("#content");
@@ -62,7 +63,7 @@ function emptyMarkup() {
     return html`<div class="empty empty-hero">
       <div class="ghosts" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2>Add the apps you open every day</h2>
-      <p>Paste an address anywhere in this window, drag a link in from your browser, or press <kbd>⌘N</kbd>. Rush picks up the name and icon for you.</p>
+      <p>Paste an address anywhere in this window, drag a link in from your browser, or press <kbd>${keyLabel("⌘N")}</kbd>. Rush picks up the name and icon for you.</p>
       ${addButton("Add your first link")}
     </div>`;
   }
@@ -105,7 +106,7 @@ export function installCollection() {
     if (e.target.closest("[data-add-link]")) return openLinkEditor();
     const link = linkAt(e.target);
     if (!link) return;
-    if (e.metaKey) openLinkEditor({ link });
+    if (hasModifier(e)) openLinkEditor({ link });
     else openLink(link);
   });
 

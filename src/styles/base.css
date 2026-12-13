@@ -18,6 +18,7 @@
   --hover: rgb(20 24 32 / 0.05);
   /* icons sit on a light plate in both modes so dark favicons stay legible */
   --plate: #ffffff;
+  --sidebar-bg: #eceef2;
   --sidebar-tint: rgb(246 247 249 / 0.35);
   --shadow-tile: 0 1px 1px rgb(20 24 32 / 0.04), 0 2px 6px -2px rgb(20 24 32 / 0.06);
   --shadow-pop: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 12px 32px -8px rgb(20 24 32 / 0.28), 0 4px 10px -4px rgb(20 24 32 / 0.12);
@@ -46,11 +47,18 @@
     --line-strong: rgb(255 255 255 / 0.15);
     --hover: rgb(255 255 255 / 0.06);
     --plate: #f4f5f7;
+    --sidebar-bg: #222327;
     --sidebar-tint: rgb(30 31 34 / 0.25);
     --shadow-tile: 0 1px 2px rgb(0 0 0 / 0.3);
     --shadow-pop: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 16px 40px -8px rgb(0 0 0 / 0.6);
     --band-mix: 24%;
   }
+}
+
+/* On macOS the window is transparent so its frosted sidebar shows through. */
+:root[data-platform="mac"],
+:root[data-platform="mac"] body {
+  background: transparent;
 }
 
 *,
@@ -64,8 +72,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  /* transparent so the window's vibrancy shows through the sidebar */
-  background: transparent;
+  background: var(--canvas);
   color: var(--ink);
   font: 13px/1.4 var(--font);
   -webkit-font-smoothing: antialiased;
