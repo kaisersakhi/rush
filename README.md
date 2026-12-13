@@ -29,6 +29,11 @@ Drag a link from your browser into the window to add it. Drag tiles onto a folde
 ## Tests
 
 ```sh
-cd src-tauri && cargo test                 # offline
+cd src-tauri && cargo test                 # Rust, offline
+npm test                                   # frontend logic (Node only, no dependencies)
 cd src-tauri && cargo test -- --ignored    # fetches real sites
 ```
+
+## App icon
+
+`src-tauri/icons/icon.svg` is the source. After editing it, run `scripts/icons.sh` to regenerate every PNG, `icon.icns` and `icon.ico`.
