@@ -318,3 +318,23 @@
 .ghosts i:nth-child(1) { --g: #e2a336; top: 18px; left: 0; transform: rotate(-8deg); }
 .ghosts i:nth-child(2) { --g: #8e4ec6; top: 18px; right: 0; transform: rotate(8deg); }
 .ghosts i:nth-child(3) { --g: #0090ff; top: 0; left: 58px; z-index: 1; }
+
+/* ---------------------------------------------------------------- saved pages */
+
+.page-row { padding-block: 7px; }
+.page-row .row-main { flex-direction: column; align-items: flex-start; gap: 1px; justify-content: center; }
+.page-row .row-name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.page-row .row-host { font-size: 12px; }
+.page-row.read .row-name { color: var(--ink-2); font-weight: 500; }
+.page-row.read .row-icon { opacity: 0.6; }
+.page-toggle { flex: none; width: 26px; height: 26px; opacity: 0; }
+.page-row:is(:hover, :focus-visible) .page-toggle,
+.page-toggle:focus-visible { opacity: 1; }
+.page-toggle:hover { color: var(--accent); }
+.content > .rows + .group { margin-top: 24px; }
+/* a folder's saved pages, below its links */
+.group-label { display: flex; align-items: center; gap: 8px; padding: 4px 0 4px 4px; color: var(--ink-3); }
+.group-label h2 { color: var(--ink); font-size: 13px; font-weight: 650; }
+.group-label .count { font-variant-numeric: tabular-nums; }
+.content > :is(.grid, .rows) + .page-group,
+.page-group + .page-group { margin-top: 24px; }

@@ -120,3 +120,91 @@ dialog[open] { animation: pop 0.2s var(--ease); }
 .swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; }
 .swatch:has(input:checked) { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--f); }
 .swatch:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 5px; }
+
+/* ---------------------------------------------------------------- save from your browser */
+
+.capture-help { gap: 18px; padding-bottom: 14px; }
+.capture-help section { display: flex; flex-direction: column; gap: 8px; }
+.capture-help h3 { margin: 0; }
+.capture-help .hint { color: var(--ink-2); font-size: 12px; line-height: 1.45; }
+.bm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bm-label { display: flex; align-items: center; gap: 7px; }
+.bm-label svg { color: var(--ink-3); }
+.bm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: grab;
+}
+.bm-chip svg { color: var(--accent); }
+
+/* ---------------------------------------------------------------- backups and help */
+
+.sheet .hint { color: var(--ink-3); font-size: 12px; font-weight: 400; line-height: 1.45; }
+.sheet .status.error { margin: 0; color: var(--danger); }
+.sheet .status.error:empty { display: none; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field input[type="password"] {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background-color: var(--canvas);
+  box-shadow: inset 0 0 0 0.5px var(--line-strong);
+  outline: none;
+}
+.field input[type="password"]:focus {
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
+.check input { margin: 2px 0 0; }
+.sheet-foot button:disabled { opacity: 0.6; }
+
+.backup-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 0.5px var(--line);
+}
+.backup-glyph { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, #30a46c 16%, transparent); color: #30a46c; }
+.backup-card.failed .backup-glyph { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+.backup-where { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.backup-where > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.backup-when { color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+
+.backup-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 0.5px var(--line);
+}
+.backup-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.backup-item + .backup-item { box-shadow: inset 0 0.5px 0 var(--line); }
+.backup-item:has(input:checked) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.backup-item input { margin: 0; }
+.backup-date { flex: 1; font-weight: 600; }
+
+.sheet-tall { width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 60px); }
+.sheet-tall .sheet-form { max-height: calc(100vh - 60px); }
+.help { gap: 20px; overflow-y: auto; }
+.help section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.help h3 { margin: 0; font-size: 13px; font-weight: 650; }
+.help p { color: var(--ink-2); line-height: 1.5; }
+.help kbd { white-space: nowrap; }
+.keys { display: grid; grid-template-columns: 1fr auto; gap: 7px 16px; width: 100%; margin: 0; }
+.keys dt { color: var(--ink); }
+.keys dd { display: flex; gap: 3px; margin: 0; justify-content: flex-end; }

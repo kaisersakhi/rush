@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { guessEnvironment } from "../src/js/domain/environments.js";
 import { nameFromMetadata, sortLinks } from "../src/js/domain/links.js";
+import { pageTitle, savePageInto } from "../src/js/domain/pages.js";
 import { fuzzyScore } from "../src/js/domain/search.js";
 import { looksLikeUrl, normalizeUrl, prettyUrl } from "../src/js/domain/url.js";
 import { escapeHtml, html, render } from "../src/js/lib/html.js";
@@ -119,5 +120,45 @@ describe("timeAgo", () => {
     assert.equal(timeAgo(now - 5_000, now), "Just now");
     assert.equal(timeAgo(now - 5 * 60_000, now), "5 min ago");
     assert.equal(timeAgo(now - 86_400_000, now), "Yesterday");
+  });
+});
+
+describe("savePageInto", () => {
+  it("adds a page, then brings the same address back to the top as unread", () => {
+    const pages = [];
+    const first = savePageInto(pages, { url: "https://a.io/", title: "A", list: "later" }, { now: 1, id: "1" });
+    assert.equal(first.isNew, true);
+    first.page.readAt = 5;
+
+    const again = savePageInto(pages, { url: "https://a.io/", title: "", list: "later" }, { now: 9, id: "2" });
+    assert.equal(again.isNew, false);
+    assert.equal(again.page.id, "1");
+    assert.equal(again.page.savedAt, 9);
+    assert.equal(again.page.readAt, null);
+    assert.equal(again.page.title, "A");
+    assert.equal(pages.length, 1);
+  });
+
+  it("files a page in the folder given, and keeps it there when saved again without one", () => {
+    const pages = [];
+    const { page } = savePageInto(pages, { url: "https://a.io/", list: "bookmarks", folderId: "f1" }, { id: "1" });
+    assert.equal(page.folderId, "f1");
+    savePageInto(pages, { url: "https://a.io/", list: "bookmarks", folderId: null }, { id: "2" });
+    assert.equal(page.folderId, "f1");
+    savePageInto(pages, { url: "https://a.io/", list: "bookmarks", folderId: "f2" }, { id: "3" });
+    assert.equal(page.folderId, "f2");
+  });
+
+  it("keeps the same address in different lists apart", () => {
+    const pages = [];
+    savePageInto(pages, { url: "https://a.io/", list: "later" }, { id: "1" });
+    savePageInto(pages, { url: "https://a.io/", list: "bookmarks" }, { id: "2" });
+    assert.equal(pages.length, 2);
+  });
+});
+
+describe("pageTitle", () => {
+  it("falls back to the address", () => {
+    assert.equal(pageTitle({ title: "", url: "https://www.a.io/post/" }), "a.io/post");
   });
 });

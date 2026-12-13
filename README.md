@@ -9,6 +9,9 @@ A launcher for the web apps and deployments you open every day. Add an address a
 - **Folders.** Group links by project, client or team. Open a whole folder at once from its right-click menu.
 - **Keyboard first.** Press ⌘K (Ctrl+K on Windows and Linux), or just start typing, to jump to any link.
 - **Quick to add.** Paste an address anywhere in the window, or drag a link in from your browser.
+- **Read later and Bookmarks.** Save the page you're reading without leaving your browser, using a shortcut on macOS (⌃⌥⌘L for Read later, ⌃⌥⌘B for Bookmarks) or a bookmarklet in any browser. The shortcut opens a small panel where you choose a folder. Saved pages share your folders with your links but stay out of the launcher grid. To set it up, open Read later and click **Save from your browser**.
+- **Backups.** Connect any S3-compatible storage (Cloudflare R2, Amazon S3, Backblaze B2, Wasabi, MinIO) from the sidebar. Rush uploads a copy after you change something and keeps a week of copies. Connect the same bucket on a new computer and Rush offers to restore. The secret key stays in the system keychain.
+- **Help.** Press ? for an overview of everything above and every keyboard shortcut.
 
 Rush is designed for macOS first. It builds for Windows and Linux too, where it uses a standard window instead of the frosted Mac sidebar. Those builds haven't been tested yet.
 

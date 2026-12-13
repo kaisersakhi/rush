@@ -1,4 +1,9 @@
 import * as store from "./store.js";
+import { onCaptured, takeCaptures } from "./backend.js";
+import { savePage } from "./ui/actions.js";
+import { installCaptureHelp } from "./ui/capture-help.js";
+import { installBackup } from "./ui/backup.js";
+import { installHelp, openHelp } from "./ui/help.js";
 import { renderCollection, installCollection } from "./ui/collection.js";
 import { installDialogs } from "./ui/dialogs.js";
 import { installDragDrop } from "./ui/drag-drop.js";
@@ -10,7 +15,7 @@ import { installQuickAdd } from "./ui/quick-add.js";
 import { installSidebar, renderSidebar } from "./ui/sidebar.js";
 import { dominantColor } from "./ui/site-details.js";
 import { showToast } from "./ui/toast.js";
-import { $$ } from "./lib/html.js";
+import { $, $$ } from "./lib/html.js";
 import { isMac, keyLabel } from "./lib/platform.js";
 
 function render() {
@@ -24,6 +29,15 @@ async function backfillColors() {
     if (!link.icon || link.color) continue;
     const color = await dominantColor(link.icon);
     if (color) store.updateLink(link.id, { color });
+  }
+}
+
+/** Saves pages the app received from the browser (shortcut or rush:// link) while the window wasn't looking. */
+async function saveCaptures() {
+  try {
+    for (const capture of await takeCaptures()) savePage(capture);
+  } catch (e) {
+    showToast(`Couldn't save a page from your browser: ${e}`);
   }
 }
 
@@ -51,6 +65,9 @@ installPalette();
 installKeyboard();
 installDragDrop();
 installQuickAdd();
+installCaptureHelp();
+installHelp();
+$("[data-open-help]").addEventListener("click", () => openHelp());
 suppressDefaultContextMenu();
 
 await store.init({ onError: showToast });
@@ -58,3 +75,6 @@ store.subscribe(render);
 render();
 document.body.classList.add("ready");
 backfillColors();
+onCaptured(saveCaptures);
+saveCaptures();
+installBackup();

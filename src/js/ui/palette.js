@@ -1,13 +1,14 @@
-/** ⌘K: search links and folders, then open one without touching the mouse. */
+/** ⌘K: search links, folders and saved pages, then open one without touching the mouse. */
 
 import { $, $$, html, render } from "../lib/html.js";
 import { plural } from "../lib/util.js";
 import { environmentById } from "../domain/environments.js";
 import { displayName, sortLinks } from "../domain/links.js";
+import { LISTS, pageTitle } from "../domain/pages.js";
 import { fuzzyScore } from "../domain/search.js";
 import { host, looksLikeUrl, normalizeUrl, prettyUrl } from "../domain/url.js";
 import * as store from "../store.js";
-import { openLink } from "./actions.js";
+import { openLink, openPage } from "./actions.js";
 import { environmentBadge, folderDot, folderSwatch, linkIcon } from "./components.js";
 import { openFolderEditor } from "./folder-editor.js";
 import { icon } from "./icons.js";
@@ -54,10 +55,16 @@ function linkScore(query, link) {
   return best > 0 ? best + Math.min(link.openCount ?? 0, MAX_BOOSTED_OPENS) * OPEN_COUNT_BOOST : -1;
 }
 
+/** Saved pages rank a little below links, which are what the palette is mostly for. */
+function pageScore(query, page) {
+  return Math.max(fuzzyScore(query, pageTitle(page)), fuzzyScore(query, host(page.url)) * 0.8) * 0.85;
+}
+
 function search(query) {
   const scored = [
     ...store.allLinks().map((link) => ({ score: linkScore(query, link), result: { kind: "link", link } })),
     ...store.folders().map((folder) => ({ score: fuzzyScore(query, folder.name) * 0.9, result: { kind: "folder", folder } })),
+    ...store.allPages().map((page) => ({ score: pageScore(query, page), result: { kind: "page", page } })),
   ];
   const matches = scored
     .filter((s) => s.score > 0)
@@ -72,6 +79,11 @@ function search(query) {
   return matches;
 }
 
+function pageFolder(page) {
+  const folder = store.getFolder(page.folderId);
+  return folder && html`<span class="pal-folder">${folderDot(folder.color)}${folder.name}</span>`;
+}
+
 function resultMarkup(result, index) {
   const attributes = html`role="option" data-index="${index}" aria-selected="${String(index === selected)}"`;
   const cls = `pal-item ${index === selected ? "selected" : ""}`;
@@ -84,6 +96,15 @@ function resultMarkup(result, index) {
       <span class="pal-text"><span class="pal-name">${displayName(link)}</span><span class="pal-sub">${prettyUrl(link.url)}</span></span>
       ${environmentBadge(link.env)}
       ${folder && html`<span class="pal-folder">${folderDot(folder.color)}${folder.name}</span>`}
+    </div>`;
+  }
+  if (result.kind === "page") {
+    const { page } = result;
+    return html`<div class="${cls}" ${attributes}>
+      ${linkIcon({ ...page, name: pageTitle(page) }, "pal-icon")}
+      <span class="pal-text"><span class="pal-name">${pageTitle(page)}</span><span class="pal-sub">${host(page.url)}</span></span>
+      <span class="pal-folder">${icon(page.list)}${LISTS[page.list].label}</span>
+      ${pageFolder(page)}
     </div>`;
   }
   if (result.kind === "folder") {
@@ -127,6 +148,7 @@ function choose(result, { edit = false } = {}) {
   dialog.close();
   if (!result) return;
   if (result.kind === "link") return edit ? openLinkEditor({ link: result.link }) : openLink(result.link);
+  if (result.kind === "page") return openPage(result.page);
   if (result.kind === "folder") return store.setSection(store.Section.folder(result.folder.id));
   result.run();
 }

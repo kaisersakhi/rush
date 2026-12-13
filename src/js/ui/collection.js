@@ -1,13 +1,15 @@
-/** The main area: toolbar, then the current section's links as a grid or list. */
+/** The main area: toolbar, then the current section's links as a grid or list, or its saved pages. */
 
 import { $, $$, html, render } from "../lib/html.js";
 import { plural } from "../lib/util.js";
 import { SORT_OPTIONS } from "../domain/links.js";
+import { LISTS } from "../domain/pages.js";
 import * as store from "../store.js";
-import { openLink } from "./actions.js";
-import { folderDot, row, tile } from "./components.js";
-import { showLinkMenu, showSortMenu } from "./context-menus.js";
-import { focusedLinkElement, linkElement } from "./focus.js";
+import { openLink, openPage, toggleRead } from "./actions.js";
+import { openCaptureHelp } from "./capture-help.js";
+import { folderDot, pageRow, row, tile } from "./components.js";
+import { showLinkMenu, showPageMenu, showSortMenu } from "./context-menus.js";
+import { focusedLinkElement, focusedPageElement, linkElement, pageElement } from "./focus.js";
 import { icon } from "./icons.js";
 import { openLinkEditor } from "./link-editor.js";
 import { hasModifier, keyLabel } from "../lib/platform.js";
@@ -17,13 +19,29 @@ const content = $("#content");
 
 /* ---------------------------------------------------------------- toolbar */
 
+function subtitle(links) {
+  const section = store.section();
+  if (section === Section.LATER) return store.unreadCount() ? `${store.unreadCount()} unread` : "";
+  if (section === Section.BOOKMARKS) {
+    const count = store.pagesIn(section).length;
+    return count ? plural(count, "bookmark") : "";
+  }
+  return links.length ? plural(links.length, "link") : "";
+}
+
 function renderToolbar(links) {
   const { view, sort } = store.prefs();
+  const saved = Section.isSaved(store.section());
   $("#title").textContent = store.sectionTitle();
-  $("#subtitle").textContent = links.length ? plural(links.length, "link") : "";
+  $("#subtitle").textContent = subtitle(links);
+
+  // Saved pages are always a list, newest first, and come from the browser rather than the Add link sheet.
+  $(".seg").hidden = saved;
+  $(".toolbar [data-add-link]").hidden = saved;
+  $(".toolbar [data-capture-help]").hidden = !saved;
 
   const sortButton = $("#sort-btn");
-  sortButton.hidden = store.section() === Section.RECENT || !store.allLinks().length;
+  sortButton.hidden = saved || store.section() === Section.RECENT || !store.allLinks().length;
   render(sortButton, html`${icon("sort")}<span>${SORT_OPTIONS.find((o) => o.id === sort)?.label}</span>`);
 
   for (const button of $$("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
@@ -80,8 +98,81 @@ function emptyMarkup() {
   </div>`;
 }
 
+/* ---------------------------------------------------------------- saved pages */
+
+/** The Read group is folded away unless opened, so finished pages stay out of the way. */
+const READ_GROUP_OPEN = "_read";
+
+function readGroupMarkup(pages) {
+  const open = store.isCollapsed(READ_GROUP_OPEN);
+  const newestRead = [...pages].sort((a, b) => b.readAt - a.readAt);
+  return html`<section class="group ${!open && "collapsed"}">
+    <header class="group-head">
+      <button type="button" class="group-toggle" data-toggle-group="${READ_GROUP_OPEN}" aria-expanded="${String(open)}">
+        <span class="chev">${icon("chevron")}</span>
+        <h2>Read</h2>
+        <span class="count">${pages.length}</span>
+      </button>
+      <span class="rule"></span>
+    </header>
+    ${open && html`<div class="rows">${newestRead.map((p) => pageRow(p, { showFolder: true }))}</div>`}
+  </section>`;
+}
+
+const captureHelpButton = (label) => html`<button type="button" class="primary" data-capture-help>${icon("later")}${label}</button>`;
+
+function savedEmptyMarkup(list) {
+  const later = list === Section.LATER;
+  return html`<div class="empty">
+    <h2>${later ? "Nothing to read later" : "No bookmarks yet"}</h2>
+    <p>${later
+      ? "Save articles from your browser with a shortcut or a bookmarklet, and they wait here until you've read them."
+      : "Save pages worth keeping from your browser with a shortcut or a bookmarklet. You can also paste an address here."}</p>
+    ${captureHelpButton("Save from your browser")}
+  </div>`;
+}
+
+function savedMarkup(list) {
+  const pages = store.pagesIn(list);
+  if (!pages.length) return savedEmptyMarkup(list);
+  const rows = (some) => html`<div class="rows">${some.map((p) => pageRow(p, { showFolder: true }))}</div>`;
+  if (list === Section.BOOKMARKS) return rows(pages);
+
+  const unread = pages.filter((p) => !p.readAt);
+  const read = pages.filter((p) => p.readAt);
+  return [
+    unread.length
+      ? rows(unread)
+      : html`<div class="empty"><h2>All caught up</h2><p>Everything you saved to ${LISTS[list].label} is read.</p></div>`,
+    read.length && readGroupMarkup(read),
+  ];
+}
+
+/** Below a folder's links: its unread Read later pages, then its bookmarks. */
+function folderPagesMarkup(folderId) {
+  const later = store.pagesInFolder(folderId, Section.LATER).filter((p) => !p.readAt);
+  const bookmarks = store.pagesInFolder(folderId, Section.BOOKMARKS);
+  const group = (list, pages) =>
+    pages.length &&
+    html`<section class="group page-group">
+      <header class="group-head">
+        <span class="group-label">${icon(list)}<h2>${LISTS[list].label}</h2><span class="count">${pages.length}</span></span>
+        <span class="rule"></span>
+      </header>
+      <div class="rows">${pages.map((p) => pageRow(p))}</div>
+    </section>`;
+  return [group(Section.LATER, later), group(Section.BOOKMARKS, bookmarks)];
+}
+
 function contentMarkup(links) {
   const section = store.section();
+  if (Section.isSaved(section)) return savedMarkup(section);
+  const folderId = Section.folderId(section);
+  if (folderId) {
+    const pages = folderPagesMarkup(folderId);
+    if (!links.length && !pages.some(Boolean)) return emptyMarkup();
+    return [links.length && linksMarkup(links, { showFolder: false }), pages];
+  }
   if (!links.length) return emptyMarkup();
   if (section === Section.ALL && store.folders().length) return store.groupByFolder(links).map(groupMarkup);
   return linksMarkup(links, { showFolder: mixesFolders(section) });
@@ -90,20 +181,26 @@ function contentMarkup(links) {
 export function renderCollection() {
   const links = store.linksIn();
   const focusedId = focusedLinkElement()?.dataset.linkId;
+  const focusedPageId = focusedPageElement()?.dataset.pageId;
   renderToolbar(links);
   render(content, contentMarkup(links));
   if (focusedId) linkElement(focusedId)?.focus({ preventScroll: true });
+  if (focusedPageId) pageElement(focusedPageId)?.focus({ preventScroll: true });
 }
 
 /* ---------------------------------------------------------------- events */
 
 const linkAt = (target) => store.getLink(target.closest("[data-link-id]")?.dataset.linkId);
+const pageAt = (target) => store.getPage(target.closest("[data-page-id]")?.dataset.pageId);
 
 export function installCollection() {
   content.addEventListener("click", (e) => {
     const group = e.target.closest("[data-toggle-group]");
     if (group) return store.toggleCollapsed(group.dataset.toggleGroup);
     if (e.target.closest("[data-add-link]")) return openLinkEditor();
+    if (e.target.closest("[data-capture-help]")) return openCaptureHelp();
+    const page = pageAt(e.target);
+    if (page) return e.target.closest("[data-toggle-read]") ? toggleRead(page) : openPage(page);
     const link = linkAt(e.target);
     if (!link) return;
     if (hasModifier(e)) openLinkEditor({ link });
@@ -111,6 +208,12 @@ export function installCollection() {
   });
 
   content.addEventListener("contextmenu", (e) => {
+    const page = pageAt(e.target);
+    if (page) {
+      e.preventDefault();
+      pageElement(page.id)?.focus();
+      return showPageMenu(page, { x: e.clientX, y: e.clientY });
+    }
     const link = linkAt(e.target);
     if (!link) return;
     e.preventDefault();
@@ -122,6 +225,7 @@ export function installCollection() {
     const viewButton = e.target.closest("[data-view]");
     if (viewButton) return store.setPref("view", viewButton.dataset.view);
     if (e.target.closest("[data-add-link]")) return openLinkEditor();
+    if (e.target.closest("[data-capture-help]")) return openCaptureHelp();
     const sortButton = e.target.closest("#sort-btn");
     if (sortButton) {
       const { left, bottom } = sortButton.getBoundingClientRect();

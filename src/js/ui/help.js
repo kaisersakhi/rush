@@ -1,0 +1,85 @@
+/** The help sheet: what Rush does and every shortcut, in one place. */
+
+import { $, html, render } from "../lib/html.js";
+import { isMac, keyLabel } from "../lib/platform.js";
+import { openBackup } from "./backup.js";
+import { openCaptureHelp } from "./capture-help.js";
+
+const dialog = $("#help");
+
+const keys = (...combo) => combo.map((k) => html`<kbd>${keyLabel(k)}</kbd>`);
+
+const SHORTCUTS = [
+  ["Jump to a link, folder or saved page", keys("⌘K"), "or just start typing"],
+  ["Add a link", keys("⌘N"), "or paste an address anywhere"],
+  ["New folder", keys("⇧⌘N")],
+  ["Go to a section in the sidebar", keys("⌘1"), html`through ${keys("⌘9")}`],
+  ["Switch between grid and list", keys("⌘\\")],
+  ["Move between links", keys("←", "→", "↑", "↓")],
+  ["Open the selected link or page", keys("↵")],
+  ["Edit the selected link", keys("⌘E")],
+  ["Pin or unpin it", keys("⌘D")],
+  ["Delete it", keys("⌘⌫")],
+  ["Backups", keys("⌘,")],
+  ["This help", keys("?")],
+];
+
+function template() {
+  return html`<div class="sheet-form">
+    <div class="fields help">
+      <h2 class="sheet-title">Using Rush</h2>
+
+      <section>
+        <h3>Links</h3>
+        <p>Links are the apps and sites you open every day. Add one with <strong>Add link</strong>, by pasting an address anywhere in the window, or by dragging a link in from your browser. Rush fills in the name and icon and guesses the environment (Production, Staging…) from the address. Click a tile to open it in your default browser.</p>
+        <p>Group links into <strong>folders</strong> by project, client or team. Drag a link onto a folder or onto Pinned to file it. Right-click a folder to open all its links at once.</p>
+      </section>
+
+      <section>
+        <h3>Read later and Bookmarks</h3>
+        <p><strong>Read later</strong> is a queue of articles. Mark one read with its ✓ and it moves to the Read group. <strong>Bookmarks</strong> are pages worth keeping. Both can go in your folders.</p>
+        <p>${isMac
+          ? html`Save the page you're reading without leaving your browser: press <kbd>⌃⌥⌘L</kbd> for Read later or <kbd>⌃⌥⌘B</kbd> for Bookmarks, pick a folder and press <kbd>↵</kbd>. Bookmarklets work in any browser.`
+          : "Save the page you're reading with a bookmarklet, without leaving your browser."}</p>
+        <button type="button" class="ghost" data-capture-help>Set up saving from your browser</button>
+      </section>
+
+      <section>
+        <h3>Backups</h3>
+        <p>Rush can back up your library to Cloudflare R2, Amazon S3, Backblaze B2, Wasabi, MinIO or any other S3-compatible storage. It uploads a copy after changes and keeps a week of copies. On a new computer, connect the same bucket and Rush offers to restore.</p>
+        <button type="button" class="ghost" data-backup>Set up backups</button>
+      </section>
+
+      <section>
+        <h3>Keyboard</h3>
+        <dl class="keys">
+          ${SHORTCUTS.map(([what, combo, note]) => html`<dt>${what}${note && html` <span class="hint">${note}</span>`}</dt><dd>${combo}</dd>`)}
+        </dl>
+      </section>
+    </div>
+    <footer class="sheet-foot">
+      <span class="grow"></span>
+      <button type="button" class="primary" data-close>Done</button>
+    </footer>
+  </div>`;
+}
+
+export function openHelp() {
+  render(dialog, template());
+  dialog.showModal();
+  $("[data-close]", dialog).focus();
+}
+
+export function installHelp() {
+  dialog.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]")) return dialog.close();
+    if (e.target.closest("[data-capture-help]")) {
+      dialog.close();
+      return openCaptureHelp();
+    }
+    if (e.target.closest("[data-backup]")) {
+      dialog.close();
+      return openBackup();
+    }
+  });
+}

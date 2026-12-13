@@ -77,3 +77,5 @@
 @media (max-width: 860px) {
   .toolbar .primary { padding: 0 9px; }
 }
+.toolbar .primary[hidden],
+.seg[hidden] { display: none; }

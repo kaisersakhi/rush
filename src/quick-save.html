@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Save page</title>
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/toolbar.css" />
+    <link rel="stylesheet" href="styles/palette.css" />
+    <link rel="stylesheet" href="styles/quick-save.css" />
+    <script type="module" src="js/quick-save.js"></script>
+  </head>
+
+  <!-- The panel a capture shortcut opens over the browser. See quick_save.rs. -->
+  <body>
+    <div class="qs" data-tauri-drag-region>
+      <header class="qs-page" data-tauri-drag-region>
+        <input id="qs-title" class="qs-title" type="text" placeholder="Title" spellcheck="false" aria-label="Title" />
+        <div id="qs-host" class="qs-host" data-tauri-drag-region></div>
+        <div class="seg qs-lists" role="group" aria-label="Save to">
+          <button type="button" data-list="later"><span data-icon="later"></span>Read later<kbd>⌘1</kbd></button>
+          <button type="button" data-list="bookmarks"><span data-icon="bookmark"></span>Bookmarks<kbd>⌘2</kbd></button>
+        </div>
+      </header>
+      <div class="pal-search">
+        <span data-icon="folder"></span>
+        <input id="qs-filter" type="text" placeholder="Folder" autocomplete="off" spellcheck="false" aria-controls="qs-folders" />
+      </div>
+      <div id="qs-folders" class="pal-list qs-folders" role="listbox"></div>
+      <footer class="pal-foot">
+        <span><kbd>↵</kbd> Save</span>
+        <span><kbd>↑↓</kbd> Folder</span>
+        <span><kbd>esc</kbd> Cancel</span>
+      </footer>
+    </div>
+  </body>
+</html>

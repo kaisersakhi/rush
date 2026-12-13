@@ -1,4 +1,4 @@
-/** Finding, focusing and moving between link tiles/rows in the main area. */
+/** Finding, focusing and moving between link tiles/rows and saved-page rows in the main area. */
 
 import { $, $$ } from "../lib/html.js";
 
@@ -6,8 +6,15 @@ const content = () => $("#content");
 
 export const linkElement = (id) => content().querySelector(`[data-link-id="${CSS.escape(id)}"]`);
 
+const ITEMS = "[data-link-id], [data-page-id]";
+
+export const pageElement = (id) => content().querySelector(`[data-page-id="${CSS.escape(id)}"]`);
+
 /** The tile or row under keyboard focus, if any. */
 export const focusedLinkElement = () => document.activeElement?.closest?.("#content [data-link-id]") ?? null;
+
+/** The saved-page row under keyboard focus, if any. */
+export const focusedPageElement = () => document.activeElement?.closest?.("#content [data-page-id]") ?? null;
 
 export function focusLink(id, { arrived = false } = {}) {
   const el = linkElement(id);
@@ -19,9 +26,9 @@ export function focusLink(id, { arrived = false } = {}) {
 
 /** Arrow-key navigation that follows the visual grid, across folder groups. */
 export function moveFocus(key) {
-  const items = $$("[data-link-id]", content());
+  const items = $$(ITEMS, content());
   if (!items.length) return;
-  const current = focusedLinkElement();
+  const current = focusedLinkElement() ?? focusedPageElement();
   if (!current) return items[0].focus();
 
   const index = items.indexOf(current);

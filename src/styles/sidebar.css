@@ -87,3 +87,34 @@
   text-align: left;
 }
 .nav-empty:hover { border-color: var(--ink-3); color: var(--ink-2); }
+
+/* backup status and help, pinned to the bottom of the sidebar */
+.sidebar-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin: 8px -4px 0;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--line);
+}
+.backup-status {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--ink-3);
+  font-size: 12px;
+  text-align: left;
+}
+.backup-status span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.backup-status:hover { background: var(--hover); color: var(--ink-2); }
+.backup-status[data-state="ok"] svg { color: #30a46c; }
+.backup-status[data-state="error"] { color: var(--danger); }
+.sidebar-foot .icon-btn { width: 28px; height: 28px; }

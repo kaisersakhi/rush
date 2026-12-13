@@ -6,13 +6,14 @@
 
 import { $$ } from "../lib/html.js";
 import { displayName } from "../domain/links.js";
+import { pageTitle } from "../domain/pages.js";
 import * as store from "../store.js";
 import { showToast } from "./toast.js";
 
 const { Section } = store;
 const DROP_CLASSES = ["drop-target", "drop-before", "drop-after", "dragging"];
 
-/** What is being dragged: { linkId } or { folderId }, or null for drags from outside. */
+/** What is being dragged: { linkId }, { pageId } or { folderId }, or null for drags from outside. */
 let dragging = null;
 
 export const isInternalDrag = () => dragging !== null;
@@ -23,6 +24,7 @@ function clearMarks() {
 
 function startDrag(e) {
   const linkEl = e.target.closest?.("#content [data-link-id]");
+  const pageEl = e.target.closest?.("#content [data-page-id]");
   const folderEl = e.target.closest?.("[data-folder-id]");
 
   if (linkEl) {
@@ -32,6 +34,13 @@ function startDrag(e) {
     e.dataTransfer.setData("text/uri-list", link.url);
     e.dataTransfer.setData("text/plain", link.url);
     requestAnimationFrame(() => linkEl.classList.add("dragging"));
+  } else if (pageEl) {
+    const page = store.getPage(pageEl.dataset.pageId);
+    dragging = { pageId: page.id };
+    e.dataTransfer.effectAllowed = "copyMove";
+    e.dataTransfer.setData("text/uri-list", page.url);
+    e.dataTransfer.setData("text/plain", page.url);
+    requestAnimationFrame(() => pageEl.classList.add("dragging"));
   } else if (folderEl) {
     dragging = { folderId: folderEl.dataset.folderId };
     e.dataTransfer.effectAllowed = "move";
@@ -49,6 +58,8 @@ function dropTarget(e) {
 
   const navFolder = e.target.closest("[data-folder-id]");
   if (navFolder) return { kind: "into-folder", el: navFolder, folderId: navFolder.dataset.folderId };
+  // Saved pages can only be filed into a folder in the sidebar.
+  if (dragging.pageId) return null;
 
   const pinned = e.target.closest('[data-drop="pin"]');
   if (pinned) return { kind: "pin", el: pinned };
@@ -90,6 +101,12 @@ function dropLink(link, target) {
   }
 }
 
+function dropPage(page, folderId) {
+  if (page.folderId === folderId) return;
+  store.movePageToFolder(page.id, folderId);
+  showToast(`Moved ${pageTitle(page)} to ${store.getFolder(folderId)?.name}`);
+}
+
 export function installDragDrop() {
   document.addEventListener("dragstart", startDrag);
 
@@ -115,6 +132,7 @@ export function installDragDrop() {
     clearMarks();
     if (!target) return;
     if (target.kind === "folder-order") store.placeFolder(dragging.folderId, target.el.dataset.folderId);
+    else if (dragging.pageId) dropPage(store.getPage(dragging.pageId), target.folderId);
     else dropLink(store.getLink(dragging.linkId), target);
   });
 }

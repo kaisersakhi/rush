@@ -23,7 +23,7 @@ export function renderSidebar() {
       section: Section.folder(folder.id),
       glyph: folderSwatch(folder.color),
       label: folder.name,
-      count: store.linksInFolder(folder.id).length,
+      count: store.linksInFolder(folder.id).length + store.pagesInFolder(folder.id).length,
       attributes: html`draggable="true" data-folder-id="${folder.id}"`,
     })
   );
@@ -40,6 +40,16 @@ export function renderSidebar() {
           attributes: html`data-drop="pin"`,
         })}
         ${navItem({ section: Section.RECENT, glyph: icon("clock"), label: "Recently opened" })}
+      </div>
+      <div class="nav-head"><span>Saved</span></div>
+      <div class="nav-group">
+        ${navItem({ section: Section.LATER, glyph: icon("later"), label: "Read later", count: store.unreadCount() })}
+        ${navItem({
+          section: Section.BOOKMARKS,
+          glyph: icon("bookmark"),
+          label: "Bookmarks",
+          count: store.pagesIn(Section.BOOKMARKS).length,
+        })}
       </div>
       <div class="nav-head">
         <span>Folders</span>

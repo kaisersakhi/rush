@@ -13,6 +13,13 @@ pub enum Error {
     Opener(#[from] tauri_plugin_opener::Error),
     #[error(transparent)]
     Http(#[from] reqwest::Error),
+    /// A backup problem, already worded for the person.
+    #[error("{0}")]
+    Backup(String),
+    #[error("Couldn't use the system keychain: {0}")]
+    Keychain(#[from] keyring::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
 }
 
 impl Serialize for Error {

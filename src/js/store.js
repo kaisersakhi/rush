@@ -1,11 +1,12 @@
 /**
- * The library (links, folders, preferences) and the current section.
+ * The library (links, folders, saved pages, preferences) and the current section.
  * Every change goes through a function here, which saves and notifies subscribers.
  */
 
 import { loadLibrary, saveLibrary } from "./backend.js";
 import { debounce, uid } from "./lib/util.js";
 import { sortLinks } from "./domain/links.js";
+import { LISTS, byNewest, savePageInto } from "./domain/pages.js";
 
 /* ---------------------------------------------------------------- sections */
 
@@ -15,6 +16,10 @@ export const Section = {
   ALL: "all",
   PINNED: "pinned",
   RECENT: "recent",
+  /** Saved-page sections are named after their list. */
+  LATER: "later",
+  BOOKMARKS: "bookmarks",
+  isSaved: (section) => section in LISTS,
   folder: (id) => FOLDER_PREFIX + id,
   folderId: (section) => (section.startsWith(FOLDER_PREFIX) ? section.slice(FOLDER_PREFIX.length) : null),
 };
@@ -30,6 +35,7 @@ const emptyLibrary = () => ({
   version: 1,
   folders: [],
   links: [],
+  pages: [],
   prefs: { view: "grid", sort: "manual", collapsed: {} },
 });
 
@@ -69,6 +75,28 @@ export function subscribe(listener) {
   return () => listeners.delete(listener);
 }
 
+/** The whole library as JSON, as it is saved and backed up. */
+export const snapshot = () => JSON.stringify(library);
+
+/** Whether there's anything worth keeping. */
+export const isEmpty = () => !library.links.length && !library.folders.length && !library.pages.length;
+
+/**
+ * Replaces the whole library, e.g. with a backup. Throws, changing nothing, if
+ * `json` isn't a Rush library. Saved straight away rather than after the usual pause.
+ */
+export function replaceLibrary(json) {
+  const saved = JSON.parse(json);
+  if (!saved || !Array.isArray(saved.links) || !Array.isArray(saved.folders)) {
+    throw new Error("That backup isn't a Rush library");
+  }
+  library = { ...emptyLibrary(), ...saved, prefs: { ...emptyLibrary().prefs, ...saved.prefs } };
+  currentSection = Section.ALL;
+  persist.cancel();
+  notify();
+  return saveLibrary(snapshot());
+}
+
 /** Re-renders without changing anything, e.g. so relative times stay fresh. */
 export const refresh = notify;
 
@@ -81,16 +109,24 @@ export const getLink = (id) => library.links.find((l) => l.id === id) ?? null;
 export const getFolder = (id) => library.folders.find((f) => f.id === id) ?? null;
 export const linksInFolder = (folderId) => library.links.filter((l) => l.folderId === folderId);
 export const findByUrl = (url, exceptId) => library.links.find((l) => l.url === url && l.id !== exceptId) ?? null;
+export const allPages = () => library.pages;
+export const getPage = (id) => library.pages.find((p) => p.id === id) ?? null;
+/** A list's pages, newest first. */
+export const pagesIn = (list) => byNewest(library.pages.filter((p) => p.list === list));
+export const pagesInFolder = (folderId, list) =>
+  byNewest(library.pages.filter((p) => p.folderId === folderId && (!list || p.list === list)));
+export const unreadCount = () => library.pages.filter((p) => p.list === Section.LATER && !p.readAt).length;
 export const isCollapsed = (groupKey) => !!library.prefs.collapsed[groupKey];
 
 export const section = () => currentSection;
 
 /** Sidebar order, used for ⌘1–9. */
-export const sectionOrder = () => [Section.ALL, Section.PINNED, Section.RECENT, ...library.folders.map((f) => Section.folder(f.id))];
+export const sectionOrder = () => [Section.ALL, Section.PINNED, Section.RECENT, Section.LATER, Section.BOOKMARKS, ...library.folders.map((f) => Section.folder(f.id))];
 
 export function sectionTitle(s = currentSection) {
   if (s === Section.PINNED) return "Pinned";
   if (s === Section.RECENT) return "Recently opened";
+  if (Section.isSaved(s)) return LISTS[s].label;
   const folderId = Section.folderId(s);
   if (folderId) return getFolder(folderId)?.name ?? "Folder";
   return "All links";
@@ -99,6 +135,7 @@ export function sectionTitle(s = currentSection) {
 export function linksIn(s = currentSection) {
   const { sort } = library.prefs;
   if (s === Section.PINNED) return sortLinks(library.links.filter((l) => l.pinned), sort);
+  if (Section.isSaved(s)) return [];
   if (s === Section.RECENT) {
     return sortLinks(library.links.filter((l) => l.lastOpenedAt), "recent").slice(0, RECENT_LIMIT);
   }
@@ -202,6 +239,40 @@ export function placeLink(id, targetId, { after, joinFolder }) {
   commit();
 }
 
+/* ---------------------------------------------------------------- saved pages */
+
+/** Saves to Read later or Bookmarks. Returns { page, isNew }. */
+export function savePage(capture) {
+  const result = savePageInto(library.pages, capture, { id: uid() });
+  commit();
+  return result;
+}
+
+export function updatePage(id, changes) {
+  const page = getPage(id);
+  if (page) Object.assign(page, changes);
+  commit();
+}
+
+export const setRead = (id, read) => updatePage(id, { readAt: read ? Date.now() : null });
+
+/** Moves a page to the other list, where it starts unread. */
+export const movePageToFolder = (id, folderId) => updatePage(id, { folderId: folderId || null });
+
+export const movePage = (id, list) => updatePage(id, { list, readAt: null, savedAt: Date.now() });
+
+/** Removes a page and returns a function that puts it back. */
+export function deletePage(id) {
+  const index = library.pages.findIndex((p) => p.id === id);
+  if (index < 0) return () => {};
+  const [page] = library.pages.splice(index, 1);
+  commit();
+  return () => {
+    library.pages.splice(index, 0, page);
+    commit();
+  };
+}
+
 /* ---------------------------------------------------------------- folders */
 
 export function addFolder({ name, color }) {
@@ -217,13 +288,15 @@ export function updateFolder(id, changes) {
   commit();
 }
 
-/** Deletes a folder (its links become unfiled) and returns a function that undoes it. */
+/** Deletes a folder (its links and saved pages become unfiled) and returns a function that undoes it. */
 export function deleteFolder(id) {
   const index = library.folders.findIndex((f) => f.id === id);
   if (index < 0) return { restore: () => {}, unfiled: 0 };
   const [folder] = library.folders.splice(index, 1);
   const unfiled = linksInFolder(id);
+  const unfiledPages = library.pages.filter((p) => p.folderId === id);
   unfiled.forEach((l) => (l.folderId = null));
+  unfiledPages.forEach((p) => (p.folderId = null));
   if (Section.folderId(currentSection) === id) currentSection = Section.ALL;
   commit();
   return {
@@ -231,6 +304,7 @@ export function deleteFolder(id) {
     restore() {
       library.folders.splice(index, 0, folder);
       unfiled.forEach((l) => (l.folderId = id));
+      unfiledPages.forEach((p) => (p.folderId = id));
       commit();
     },
   };

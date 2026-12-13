@@ -24,6 +24,10 @@
           <kbd>⌘K</kbd>
         </button>
         <nav id="nav" aria-label="Library"></nav>
+        <footer class="sidebar-foot">
+          <button type="button" class="backup-status" data-open-backup data-state="off"></button>
+          <button type="button" class="icon-btn" data-open-help title="Help (?)" aria-label="Help" data-icon="help"></button>
+        </footer>
       </aside>
 
       <main class="main">
@@ -41,6 +45,9 @@
             <button class="primary" type="button" data-add-link title="Add link (⌘N)">
               <span data-icon="plus"></span>Add link
             </button>
+            <button class="primary" type="button" data-capture-help hidden>
+              <span data-icon="later"></span>Save from your browser
+            </button>
           </div>
         </header>
         <section id="content" class="content" tabindex="-1"></section>
@@ -56,6 +63,9 @@
 
     <dialog id="link-editor" class="sheet"></dialog>
     <dialog id="folder-editor" class="sheet sheet-small"></dialog>
+    <dialog id="capture-help" class="sheet"></dialog>
+    <dialog id="backup" class="sheet"></dialog>
+    <dialog id="help" class="sheet sheet-tall"></dialog>
 
     <dialog id="palette" class="palette">
       <div class="pal-search">

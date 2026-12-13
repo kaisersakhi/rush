@@ -65,3 +65,10 @@ export async function fetchSiteDetails(url) {
     status: meta.status,
   };
 }
+
+/** What a saved page shows: its own title rather than the site's name. */
+export async function fetchPageDetails(url) {
+  const meta = await fetchMetadata(url);
+  const iconColor = meta.icon ? await dominantColor(meta.icon) : null;
+  return { title: meta.title ?? "", icon: meta.icon ?? null, color: iconColor ?? meta.theme_color ?? null };
+}

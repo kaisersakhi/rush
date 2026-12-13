@@ -1,12 +1,13 @@
-/** Things a person does to links and folders, with their on-screen feedback. */
+/** Things a person does to links, folders and saved pages, with their on-screen feedback. */
 
 import { openUrl } from "../backend.js";
 import { displayName } from "../domain/links.js";
+import { LISTS, pageTitle } from "../domain/pages.js";
 import { host } from "../domain/url.js";
 import { plural } from "../lib/util.js";
 import * as store from "../store.js";
 import { linkElement } from "./focus.js";
-import { fetchSiteDetails } from "./site-details.js";
+import { fetchPageDetails, fetchSiteDetails } from "./site-details.js";
 import { showToast } from "./toast.js";
 
 const LAUNCH_ANIMATION_MS = 500;
@@ -69,4 +70,55 @@ export function deleteFolder(folder) {
   const { restore, unfiled } = store.deleteFolder(folder.id);
   const note = unfiled ? `. Its ${plural(unfiled, "link")} ${unfiled === 1 ? "is" : "are"} now unfiled` : "";
   showToast(`Deleted ${folder.name}${note}`, { label: "Undo", run: restore });
+}
+
+/* ---------------------------------------------------------------- saved pages */
+
+/** Saves a page to Read later or Bookmarks, then fills in its icon (and title, if it came without one). */
+export async function savePage(capture) {
+  const { page, isNew } = store.savePage(capture);
+  const folder = store.getFolder(page.folderId);
+  const list = LISTS[page.list].label + (folder ? ` in ${folder.name}` : "");
+  showToast(isNew ? `Saved to ${list}` : `Already in ${list}, so it moved to the top`);
+  if (page.icon && page.title) return;
+  try {
+    const details = await fetchPageDetails(page.url);
+    store.updatePage(page.id, {
+      icon: page.icon ?? details.icon,
+      color: page.color ?? details.color,
+      title: page.title || details.title,
+    });
+  } catch {
+    // The page keeps its letter icon and address; nothing to tell the person.
+  }
+}
+
+export async function openPage(page) {
+  try {
+    await openUrl(page.url);
+  } catch (e) {
+    showToast(`Couldn't open ${pageTitle(page)}: ${e}`);
+  }
+}
+
+export function toggleRead(page) {
+  const read = !page.readAt;
+  store.setRead(page.id, read);
+  if (read) showToast("Marked as read", { label: "Undo", run: () => store.setRead(page.id, false) });
+}
+
+export function movePage(page, list) {
+  store.movePage(page.id, list);
+  showToast(`Moved to ${LISTS[list].label}`);
+}
+
+export function movePageToFolder(page, folderId) {
+  store.movePageToFolder(page.id, folderId);
+  const folder = store.getFolder(folderId);
+  showToast(folder ? `Moved ${pageTitle(page)} to ${folder.name}` : `${pageTitle(page)} is now unfiled`);
+}
+
+export function deletePage(page) {
+  const restore = store.deletePage(page.id);
+  showToast(`Deleted ${pageTitle(page)}`, { label: "Undo", run: restore });
 }

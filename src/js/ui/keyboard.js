@@ -1,12 +1,14 @@
 import * as store from "../store.js";
 import * as actions from "./actions.js";
-import { showLinkMenu } from "./context-menus.js";
+import { showLinkMenu, showPageMenu } from "./context-menus.js";
 import { isDialogOpen } from "./dialogs.js";
-import { focusedLinkElement, moveFocus } from "./focus.js";
+import { focusedLinkElement, focusedPageElement, moveFocus } from "./focus.js";
 import { openFolderEditor } from "./folder-editor.js";
 import { openLinkEditor } from "./link-editor.js";
 import { isMenuOpen } from "./menu.js";
 import { openPalette } from "./palette.js";
+import { openBackup } from "./backup.js";
+import { openHelp } from "./help.js";
 import { hasForeignModifier, hasModifier } from "../lib/platform.js";
 
 const toggleView = () => store.setPref("view", store.prefs().view === "grid" ? "list" : "grid");
@@ -18,6 +20,8 @@ const GLOBAL = [
   { key: "n", mod: true, shift: true, run: () => openFolderEditor() },
   { key: "n", mod: true, run: () => openLinkEditor() },
   { key: "\\", mod: true, run: toggleView },
+  { key: ",", mod: true, run: () => openBackup() },
+  { key: "?", shift: true, run: () => openHelp() },
 ];
 
 /** Act on the focused tile or row. */
@@ -30,13 +34,23 @@ const ON_LINK = [
   { key: "f10", shift: true, run: (link, el) => showLinkMenuAt(link, el) },
 ];
 
+/** Act on the focused saved-page row. */
+const ON_PAGE = [
+  { key: "enter", run: (page) => actions.openPage(page) },
+  { key: "backspace", mod: true, run: (page) => actions.deletePage(page) },
+  { key: "contextmenu", run: (page, el) => showPageMenu(page, menuPoint(el)) },
+  { key: "f10", shift: true, run: (page, el) => showPageMenu(page, menuPoint(el)) },
+];
+
 const matches = (e, { key, mod = false, shift = false }) =>
   e.key.toLowerCase() === key && hasModifier(e) === mod && e.shiftKey === shift && !hasForeignModifier(e) && !e.altKey;
 
-function showLinkMenuAt(link, el) {
+function menuPoint(el) {
   const { left, bottom } = el.getBoundingClientRect();
-  showLinkMenu(link, { x: left + 12, y: bottom - 8 });
+  return { x: left + 12, y: bottom - 8 };
 }
+
+const showLinkMenuAt = (link, el) => showLinkMenu(link, menuPoint(el));
 
 const isTyping = (e) => !!e.target.closest?.("input, textarea, select");
 const isPrintable = (e) => e.key.length === 1 && /\S/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey;
@@ -67,6 +81,13 @@ function handleKeydown(e) {
   if (onLink) {
     e.preventDefault();
     return onLink.run(link, element);
+  }
+  const pageEl = focusedPageElement();
+  const page = pageEl && store.getPage(pageEl.dataset.pageId);
+  const onPage = page && ON_PAGE.find((shortcut) => matches(e, shortcut));
+  if (onPage) {
+    e.preventDefault();
+    return onPage.run(page, pageEl);
   }
   if (isPrintable(e)) {
     e.preventDefault();

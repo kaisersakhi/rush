@@ -1,4 +1,5 @@
 import { SORT_OPTIONS } from "../domain/links.js";
+import { LISTS } from "../domain/pages.js";
 import { plural } from "../lib/util.js";
 import * as store from "../store.js";
 import * as actions from "./actions.js";
@@ -27,6 +28,34 @@ export function showLinkMenu(link, point) {
     SEPARATOR,
     { label: "Delete", icon: "trash", shortcut: "⌘⌫", danger: true, run: () => actions.deleteLink(link) },
   ]);
+}
+
+export function showPageMenu(page, point) {
+  const other = page.list === store.Section.LATER ? store.Section.BOOKMARKS : store.Section.LATER;
+  showMenu(point, [
+    { label: "Open in browser", icon: "open", shortcut: "↵", run: () => actions.openPage(page) },
+    { label: "Copy address", icon: "copy", run: () => actions.copyAddress(page) },
+    SEPARATOR,
+    page.list === store.Section.LATER && {
+      label: page.readAt ? "Mark as unread" : "Mark as read",
+      icon: page.readAt ? "undo" : "check",
+      run: () => actions.toggleRead(page),
+    },
+    { label: `Move to ${LISTS[other].label}`, icon: other === store.Section.LATER ? "later" : "bookmark", run: () => actions.movePage(page, other) },
+    { label: "Add to launcher…", icon: "plus", run: () => openLinkEditor({ url: page.url, folderId: page.folderId }) },
+    SEPARATOR,
+    { heading: "Folder" },
+    ...store.folders().map((folder) => ({
+      label: folder.name,
+      swatch: folder.color,
+      checked: page.folderId === folder.id,
+      run: () => actions.movePageToFolder(page, folder.id),
+    })),
+    { label: "Unfiled", checked: !store.getFolder(page.folderId), run: () => actions.movePageToFolder(page, null) },
+    { label: "New folder…", icon: "plus", run: () => openFolderEditor({ onCreate: (f) => actions.movePageToFolder(page, f.id) }) },
+    SEPARATOR,
+    { label: "Delete", icon: "trash", shortcut: "⌘⌫", danger: true, run: () => actions.deletePage(page) },
+  ].filter(Boolean));
 }
 
 export function showFolderMenu(folder, point) {

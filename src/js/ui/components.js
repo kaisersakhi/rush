@@ -5,7 +5,8 @@ import { timeAgo } from "../lib/util.js";
 import { linkColor } from "../domain/colors.js";
 import { environmentById } from "../domain/environments.js";
 import { displayName } from "../domain/links.js";
-import { prettyUrl } from "../domain/url.js";
+import { pageTitle } from "../domain/pages.js";
+import { host, prettyUrl } from "../domain/url.js";
 import * as store from "../store.js";
 import { icon } from "./icons.js";
 
@@ -57,5 +58,26 @@ export function row(link, { showFolder }) {
     <div class="row-env">${environmentBadge(link.env)}</div>
     ${showFolder && html`<div class="row-folder">${folder && [folderDot(folder.color), folder.name]}</div>`}
     <div class="row-time">${timeAgo(link.lastOpenedAt)}</div>
+  </div>`;
+}
+
+/**
+ * A saved page's row. Read later rows carry a button to mark them read or unread.
+ * `showFolder` adds a folder column, for the lists that mix folders.
+ */
+export function pageRow(page, { showFolder = false } = {}) {
+  const read = !!page.readAt;
+  const folder = showFolder && store.getFolder(page.folderId);
+  const toggleLabel = read ? "Mark as unread" : "Mark as read";
+  return html`<div class="row page-row ${read && "read"}" role="link" tabindex="0" draggable="true" data-page-id="${page.id}" style="--c:${linkColor(page)}" title="${page.url}">
+    ${linkIcon({ ...page, name: pageTitle(page) }, "row-icon")}
+    <div class="row-main">
+      <span class="row-name">${pageTitle(page)}</span>
+      <span class="row-host">${host(page.url)}</span>
+    </div>
+    ${showFolder && html`<div class="row-folder">${folder && [folderDot(folder.color), folder.name]}</div>`}
+    <div class="row-time">${timeAgo(page.savedAt)}</div>
+    ${page.list === "later" &&
+    html`<button type="button" class="icon-btn page-toggle" data-toggle-read title="${toggleLabel}" aria-label="${toggleLabel}">${icon(read ? "undo" : "check")}</button>`}
   </div>`;
 }
