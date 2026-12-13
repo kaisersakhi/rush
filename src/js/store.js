@@ -7,6 +7,7 @@ import { loadLibrary, saveLibrary } from "./backend.js";
 import { debounce, uid } from "./lib/util.js";
 import { sortLinks } from "./domain/links.js";
 import { LISTS, byNewest, savePageInto } from "./domain/pages.js";
+import { DEFAULT_REMINDER } from "./domain/later.js";
 
 /* ---------------------------------------------------------------- sections */
 
@@ -36,7 +37,7 @@ const emptyLibrary = () => ({
   folders: [],
   links: [],
   pages: [],
-  prefs: { view: "grid", sort: "manual", collapsed: {} },
+  prefs: { view: "grid", sort: "manual", collapsed: {}, reminder: { ...DEFAULT_REMINDER } },
 });
 
 let library = emptyLibrary();
@@ -241,7 +242,7 @@ export function placeLink(id, targetId, { after, joinFolder }) {
 
 /* ---------------------------------------------------------------- saved pages */
 
-/** Saves to Read later or Bookmarks. Returns { page, isNew }. */
+/** Saves to Later or Bookmarks. Returns { page, isNew }. */
 export function savePage(capture) {
   const result = savePageInto(library.pages, capture, { id: uid() });
   commit();
@@ -326,6 +327,16 @@ export function setPref(key, value) {
   library.prefs[key] = value;
   commit();
 }
+
+/** Changes the weekly Later reminder. Turning it on starts from now, so a slot already past doesn't fire. */
+export function setReminder(changes) {
+  const current = { ...DEFAULT_REMINDER, ...library.prefs.reminder };
+  const turnedOn = changes.enabled && !current.enabled;
+  library.prefs.reminder = { ...current, ...changes, ...(turnedOn && { enabledAt: Date.now() }) };
+  commit();
+}
+
+export const reminder = () => ({ ...DEFAULT_REMINDER, ...library.prefs.reminder });
 
 export function toggleCollapsed(groupKey) {
   library.prefs.collapsed[groupKey] = !library.prefs.collapsed[groupKey];

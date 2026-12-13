@@ -37,7 +37,7 @@ export function showPageMenu(page, point) {
     { label: "Copy address", icon: "copy", run: () => actions.copyAddress(page) },
     SEPARATOR,
     page.list === store.Section.LATER && {
-      label: page.readAt ? "Mark as unread" : "Mark as read",
+      label: page.readAt ? "Mark as not done" : "Mark as done",
       icon: page.readAt ? "undo" : "check",
       run: () => actions.toggleRead(page),
     },

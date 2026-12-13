@@ -24,6 +24,7 @@ const PATHS = {
   cloud: '<path d="M4.75 12.25a2.75 2.75 0 0 1-.4-5.47 4 4 0 0 1 7.7-.78 2.9 2.9 0 0 1-.3 6.25h-7Z"/>',
   help: '<circle cx="8" cy="8" r="5.5"/><path d="M6.4 6.4a1.65 1.65 0 1 1 2.3 1.5c-.45.2-.7.55-.7 1v.35"/><circle cx="8" cy="11.1" r=".55" fill="currentColor" stroke="none"/>',
   restore: '<path d="M3 8a5 5 0 1 0 1.5-3.55"/><path d="M3 2.75v2.5h2.5"/><path d="M8 5.25V8l1.75 1.25"/>',
+  bell: '<path d="M4.25 10.75V7.5a3.75 3.75 0 0 1 7.5 0v3.25l1 1.5H3.25l1-1.5Z"/><path d="M6.75 13.5a1.4 1.4 0 0 0 2.5 0"/>',
   launch: '<path d="M5.5 10.5 11 5M6.5 5H11v4.5"/>',
 };
 

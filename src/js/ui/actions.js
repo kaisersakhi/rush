@@ -74,7 +74,7 @@ export function deleteFolder(folder) {
 
 /* ---------------------------------------------------------------- saved pages */
 
-/** Saves a page to Read later or Bookmarks, then fills in its icon (and title, if it came without one). */
+/** Saves a page to Later or Bookmarks, then fills in its icon (and title, if it came without one). */
 export async function savePage(capture) {
   const { page, isNew } = store.savePage(capture);
   const folder = store.getFolder(page.folderId);
@@ -104,7 +104,7 @@ export async function openPage(page) {
 export function toggleRead(page) {
   const read = !page.readAt;
   store.setRead(page.id, read);
-  if (read) showToast("Marked as read", { label: "Undo", run: () => store.setRead(page.id, false) });
+  if (read) showToast("Marked as done", { label: "Undo", run: () => store.setRead(page.id, false) });
 }
 
 export function movePage(page, list) {

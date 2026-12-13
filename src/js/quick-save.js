@@ -1,6 +1,6 @@
 /**
  * The quick-save panel. A capture shortcut opens it over the browser with the
- * current tab; pick Read later or Bookmarks and a folder, then press Return.
+ * current tab; pick Later or Bookmarks and a folder, then press Return.
  * Folders come from the saved library; the main window does the actual saving.
  */
 

@@ -36,10 +36,10 @@ function template() {
       </section>
 
       <section>
-        <h3>Read later and Bookmarks</h3>
-        <p><strong>Read later</strong> is a queue of articles. Mark one read with its ✓ and it moves to the Read group. <strong>Bookmarks</strong> are pages worth keeping. Both can go in your folders.</p>
+        <h3>Later and Bookmarks</h3>
+        <p><strong>Later</strong> is a queue for anything you want to come back to: an article to read, a product to try, a tab you would otherwise leave open. Mark one done with its ✓ and it moves to the Done group, or keep it by moving it to Bookmarks or adding it to the launcher. Items waiting more than two weeks are marked, and Rush can remind you weekly. <strong>Bookmarks</strong> are pages worth keeping. Both can go in your folders.</p>
         <p>${isMac
-          ? html`Save the page you're reading without leaving your browser: press <kbd>⌃⌥⌘L</kbd> for Read later or <kbd>⌃⌥⌘B</kbd> for Bookmarks, pick a folder and press <kbd>↵</kbd>. Bookmarklets work in any browser.`
+          ? html`Save the page you're reading without leaving your browser: press <kbd>⌃⌥⌘L</kbd> for Later or <kbd>⌃⌥⌘B</kbd> for Bookmarks, pick a folder and press <kbd>↵</kbd>. Bookmarklets work in any browser.`
           : "Save the page you're reading with a bookmarklet, without leaving your browser."}</p>
         <button type="button" class="ghost" data-capture-help>Set up saving from your browser</button>
       </section>

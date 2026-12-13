@@ -7,6 +7,7 @@ import { LISTS } from "../domain/pages.js";
 import * as store from "../store.js";
 import { openLink, openPage, toggleRead } from "./actions.js";
 import { openCaptureHelp } from "./capture-help.js";
+import { openReminder, reminderSummary } from "./later.js";
 import { folderDot, pageRow, row, tile } from "./components.js";
 import { showLinkMenu, showPageMenu, showSortMenu } from "./context-menus.js";
 import { focusedLinkElement, focusedPageElement, linkElement, pageElement } from "./focus.js";
@@ -21,7 +22,7 @@ const content = $("#content");
 
 function subtitle(links) {
   const section = store.section();
-  if (section === Section.LATER) return store.unreadCount() ? `${store.unreadCount()} unread` : "";
+  if (section === Section.LATER) return store.unreadCount() ? `${store.unreadCount()} waiting` : "";
   if (section === Section.BOOKMARKS) {
     const count = store.pagesIn(section).length;
     return count ? plural(count, "bookmark") : "";
@@ -39,6 +40,11 @@ function renderToolbar(links) {
   $(".seg").hidden = saved;
   $(".toolbar [data-add-link]").hidden = saved;
   $(".toolbar [data-capture-help]").hidden = !saved;
+
+  const reminderButton = $("#reminder-btn");
+  reminderButton.hidden = store.section() !== Section.LATER;
+  reminderButton.title = "Weekly reminder";
+  render(reminderButton, html`${icon("bell")}<span>${reminderSummary() ?? "Weekly reminder"}</span>`);
 
   const sortButton = $("#sort-btn");
   sortButton.hidden = saved || store.section() === Section.RECENT || !store.allLinks().length;
@@ -100,7 +106,7 @@ function emptyMarkup() {
 
 /* ---------------------------------------------------------------- saved pages */
 
-/** The Read group is folded away unless opened, so finished pages stay out of the way. */
+/** The Done group is folded away unless opened, so finished pages stay out of the way. */
 const READ_GROUP_OPEN = "_read";
 
 function readGroupMarkup(pages) {
@@ -110,7 +116,7 @@ function readGroupMarkup(pages) {
     <header class="group-head">
       <button type="button" class="group-toggle" data-toggle-group="${READ_GROUP_OPEN}" aria-expanded="${String(open)}">
         <span class="chev">${icon("chevron")}</span>
-        <h2>Read</h2>
+        <h2>Done</h2>
         <span class="count">${pages.length}</span>
       </button>
       <span class="rule"></span>
@@ -124,7 +130,7 @@ const captureHelpButton = (label) => html`<button type="button" class="primary" 
 function savedEmptyMarkup(list) {
   const later = list === Section.LATER;
   return html`<div class="empty">
-    <h2>${later ? "Nothing to read later" : "No bookmarks yet"}</h2>
+    <h2>${later ? "Nothing saved for later" : "No bookmarks yet"}</h2>
     <p>${later
       ? "Save articles from your browser with a shortcut or a bookmarklet, and they wait here until you've read them."
       : "Save pages worth keeping from your browser with a shortcut or a bookmarklet. You can also paste an address here."}</p>
@@ -143,12 +149,12 @@ function savedMarkup(list) {
   return [
     unread.length
       ? rows(unread)
-      : html`<div class="empty"><h2>All caught up</h2><p>Everything you saved to ${LISTS[list].label} is read.</p></div>`,
+      : html`<div class="empty"><h2>All caught up</h2><p>Everything you saved to ${LISTS[list].label} is done.</p></div>`,
     read.length && readGroupMarkup(read),
   ];
 }
 
-/** Below a folder's links: its unread Read later pages, then its bookmarks. */
+/** Below a folder's links: its unread Later pages, then its bookmarks. */
 function folderPagesMarkup(folderId) {
   const later = store.pagesInFolder(folderId, Section.LATER).filter((p) => !p.readAt);
   const bookmarks = store.pagesInFolder(folderId, Section.BOOKMARKS);
@@ -226,6 +232,7 @@ export function installCollection() {
     if (viewButton) return store.setPref("view", viewButton.dataset.view);
     if (e.target.closest("[data-add-link]")) return openLinkEditor();
     if (e.target.closest("[data-capture-help]")) return openCaptureHelp();
+    if (e.target.closest("#reminder-btn")) return openReminder();
     const sortButton = e.target.closest("#sort-btn");
     if (sortButton) {
       const { left, bottom } = sortButton.getBoundingClientRect();

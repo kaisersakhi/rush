@@ -1,6 +1,6 @@
 /**
  * Adding without the button: paste an address, or drop one in from a browser.
- * In Read later or Bookmarks it is saved there straight away; elsewhere the link sheet opens.
+ * In Later or Bookmarks it is saved there straight away; elsewhere the link sheet opens.
  */
 
 import { $ } from "../lib/html.js";

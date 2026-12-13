@@ -9,7 +9,6 @@ mod quick_save;
 mod storage;
 mod web_url;
 
-#[cfg(any(windows, target_os = "linux"))]
 use tauri::Manager;
 use tauri_plugin_deep_link::DeepLinkExt;
 
@@ -62,6 +61,7 @@ pub fn run() {
             browser::open_link,
             metadata::fetch_metadata,
             capture::take_captures,
+            capture::send_notification,
             backup::backup_status,
             backup::backup_connect,
             backup::backup_disconnect,
@@ -72,6 +72,36 @@ pub fn run() {
             quick_save::quick_save,
             quick_save::close_panel,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // macOS: closing the window keeps Rush running, so the save shortcuts,
+                // the Later reminder and backups keep working. The Dock icon brings it back.
+                #[cfg(target_os = "macos")]
+                {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+                // Elsewhere there's no Dock to bring it back, so closing quits,
+                // including the hidden quick-save panel.
+                #[cfg(not(target_os = "macos"))]
+                {
+                    let _ = api;
+                    window.app_handle().exit(0);
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let (tauri::RunEvent::Reopen { .. }, Some(window)) = (&event, app.get_webview_window("main")) {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }

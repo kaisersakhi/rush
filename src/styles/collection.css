@@ -327,6 +327,7 @@
 .page-row .row-host { font-size: 12px; }
 .page-row.read .row-name { color: var(--ink-2); font-weight: 500; }
 .page-row.read .row-icon { opacity: 0.6; }
+.row-time.stale { color: var(--warning); font-weight: 500; }
 .page-toggle { flex: none; width: 26px; height: 26px; opacity: 0; }
 .page-row:is(:hover, :focus-visible) .page-toggle,
 .page-toggle:focus-visible { opacity: 1; }
@@ -338,3 +339,4 @@
 .group-label .count { font-variant-numeric: tabular-nums; }
 .content > :is(.grid, .rows) + .page-group,
 .page-group + .page-group { margin-top: 24px; }
+.page-row .row-time { width: auto; min-width: 84px; white-space: nowrap; }

@@ -43,7 +43,7 @@ export function renderSidebar() {
       </div>
       <div class="nav-head"><span>Saved</span></div>
       <div class="nav-group">
-        ${navItem({ section: Section.LATER, glyph: icon("later"), label: "Read later", count: store.unreadCount() })}
+        ${navItem({ section: Section.LATER, glyph: icon("later"), label: "Later", count: store.unreadCount() })}
         ${navItem({
           section: Section.BOOKMARKS,
           glyph: icon("bookmark"),

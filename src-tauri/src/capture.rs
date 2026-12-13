@@ -1,4 +1,4 @@
-//! Saving pages from the browser into Read later or Bookmarks while Rush stays in the background.
+//! Saving pages from the browser into Later or Bookmarks while Rush stays in the background.
 //!
 //! Two ways in, both ending in [`save`]:
 //! - `rush://save?list=later&url=…&title=…` links, which the bookmarklets open.
@@ -35,7 +35,7 @@ impl List {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Later => "Read later",
+            Self::Later => "Later",
             Self::Bookmarks => "Bookmarks",
         }
     }
@@ -73,6 +73,12 @@ pub fn notify(app: &AppHandle, title: &str, body: &str) {
     let _ = app.notification().builder().title(title).body(body).show();
 }
 
+/// A system notification, e.g. the weekly Later reminder.
+#[tauri::command]
+pub fn send_notification(app: AppHandle, title: String, body: String) {
+    notify(&app, &title, &body);
+}
+
 /// Hands the frontend everything captured since it last asked.
 #[tauri::command]
 pub fn take_captures(pending: State<Pending>) -> Vec<Capture> {
@@ -107,7 +113,7 @@ pub fn handle_links(app: &AppHandle, links: impl IntoIterator<Item = Url>) {
     }
 }
 
-/// Global shortcuts: ⌃⌥⌘L for Read later, ⌃⌥⌘B for Bookmarks. Each opens the quick-save panel.
+/// Global shortcuts: ⌃⌥⌘L for Later, ⌃⌥⌘B for Bookmarks. Each opens the quick-save panel.
 #[cfg(target_os = "macos")]
 pub mod shortcuts {
     use tauri::AppHandle;

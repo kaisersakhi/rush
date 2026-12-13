@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { guessEnvironment } from "../src/js/domain/environments.js";
 import { nameFromMetadata, sortLinks } from "../src/js/domain/links.js";
 import { pageTitle, savePageInto } from "../src/js/domain/pages.js";
+import { isStale, lastSlot, reminderDue, waitingFor } from "../src/js/domain/later.js";
 import { fuzzyScore } from "../src/js/domain/search.js";
 import { looksLikeUrl, normalizeUrl, prettyUrl } from "../src/js/domain/url.js";
 import { escapeHtml, html, render } from "../src/js/lib/html.js";
@@ -160,5 +161,38 @@ describe("savePageInto", () => {
 describe("pageTitle", () => {
   it("falls back to the address", () => {
     assert.equal(pageTitle({ title: "", url: "https://www.a.io/post/" }), "a.io/post");
+  });
+});
+
+describe("weekly reminder", () => {
+  // Wednesday 2026-12-16, 10:30 local time
+  const wed = new Date(2026, 11, 16, 10, 30).getTime();
+  const monday9 = new Date(2026, 11, 14, 9, 0).getTime();
+
+  it("finds the latest Monday 9:00", () => {
+    assert.equal(lastSlot({ day: 1, hour: 9 }, wed), monday9);
+    assert.equal(lastSlot({ day: 3, hour: 10 }, wed), new Date(2026, 11, 16, 10, 0).getTime());
+    assert.equal(lastSlot({ day: 3, hour: 11 }, wed), new Date(2026, 11, 9, 11, 0).getTime());
+  });
+
+  it("is due once per slot, and not for slots before it was turned on", () => {
+    const reminder = { enabled: true, day: 1, hour: 9, enabledAt: monday9 - 1000, lastAt: null };
+    assert.equal(reminderDue(reminder, wed), true);
+    assert.equal(reminderDue({ ...reminder, lastAt: wed - 1000 }, wed), false);
+    assert.equal(reminderDue({ ...reminder, enabledAt: monday9 + 1000 }, wed), false);
+    assert.equal(reminderDue({ ...reminder, enabled: false }, wed), false);
+  });
+});
+
+describe("aging", () => {
+  const day = 24 * 60 * 60 * 1000;
+  it("marks items waiting more than two weeks, unless done", () => {
+    assert.equal(isStale({ savedAt: 0, readAt: null }, 15 * day), true);
+    assert.equal(isStale({ savedAt: 0, readAt: null }, 13 * day), false);
+    assert.equal(isStale({ savedAt: 0, readAt: 1 }, 30 * day), false);
+  });
+  it("says how long", () => {
+    assert.equal(waitingFor(0, 15 * day), "2 weeks");
+    assert.equal(waitingFor(0, 95 * day), "3 months");
   });
 });

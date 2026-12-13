@@ -1,9 +1,9 @@
-/** Saved pages: articles in Read later and references in Bookmarks, kept apart from launcher links. */
+/** Saved pages: things to come back to in Later, and references in Bookmarks, kept apart from launcher links. */
 
 import { prettyUrl } from "./url.js";
 
 export const LISTS = {
-  later: { label: "Read later", item: "page" },
+  later: { label: "Later", item: "page" },
   bookmarks: { label: "Bookmarks", item: "bookmark" },
 };
 
@@ -14,7 +14,7 @@ export const byNewest = (pages) => [...pages].sort((a, b) => b.savedAt - a.saved
 
 /**
  * Saves a page into `pages`, or brings back the one already saved there with
- * the same address: it moves to the top and, in Read later, becomes unread again.
+ * the same address: it moves to the top and, in Later, becomes unread again.
  * A folder given here files it; without one, a page keeps the folder it had.
  * Returns the page and whether it was new.
  */

@@ -17,3 +17,9 @@ export const backupDisconnect = () => invoke("backup_disconnect");
 export const backupList = () => invoke("backup_list");
 export const backupNow = (data, force = false) => invoke("backup_now", { data, force });
 export const backupDownload = (key) => invoke("backup_download", { key });
+
+export const notify = (title, body) => invoke("send_notification", { title, body });
+
+/** The number on the Dock icon (taskbar on Windows/Linux, where supported). 0 clears it. */
+export const setBadgeCount = (count) =>
+  window.__TAURI__.window.getCurrentWindow().setBadgeCount(count > 0 ? count : undefined);
