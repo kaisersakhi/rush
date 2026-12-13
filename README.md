@@ -34,12 +34,13 @@ The first build takes a few minutes; later ones take about two.
    ```sh
    xcode-select --install
    ```
-2. Build the app and copy it into Applications:
+2. Create a code-signing certificate named **Rush Dev**, once. The build signs Rush with it, so macOS still recognises Rush after you rebuild it. Open Keychain Access and choose **Keychain Access → Certificate Assistant → Create a Certificate…**. Enter `Rush Dev` as the name, keep Identity Type as **Self-Signed Root**, set Certificate Type to **Code Signing**, and click **Create**.
+3. Build the app and copy it into Applications:
    ```sh
    cargo tauri build --bundles app
    cp -R target/release/bundle/macos/Rush.app /Applications/
    ```
-3. Open Rush from Spotlight, Launchpad or the Applications folder. To keep it in the Dock, right-click its icon and choose Options → Keep in Dock.
+4. Open Rush from Spotlight, Launchpad or the Applications folder. To keep it in the Dock, right-click its icon and choose Options → Keep in Dock.
 
 To get a disk image for sharing instead, build with `--bundles dmg`. You'll find it in `target/release/bundle/dmg/`.
 
@@ -140,7 +141,7 @@ From then on:
 
 **Restoring.** Connect the same bucket on a new computer and Rush lists the backups it finds, newest first, and asks which to restore. You can also restore from the Backups sheet at any time. Before replacing a library that has anything in it, Rush backs that library up first, so you can go back.
 
-**Your keys.** The secret key is kept in the system keychain. The other connection details are kept in `backup.json`, next to your library but never inside it, so they aren't uploaded. Builds you make yourself aren't code-signed, so after each rebuild macOS asks once whether Rush may read its key from the keychain; choose **Always Allow**.
+**Your keys.** The secret key is kept in the system keychain. The other connection details are kept in `backup.json`, next to your library but never inside it, so they aren't uploaded. The first time Rush backs up, macOS asks whether Rush may read its key from the keychain; choose **Always Allow**. Because Rush is signed with your **Rush Dev** certificate, macOS doesn't ask again after you rebuild it.
 
 ## Where your links are kept
 

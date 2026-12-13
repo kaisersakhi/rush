@@ -2,7 +2,7 @@
 //! library (never inside it, so they aren't uploaded); the secret key lives in
 //! the system keychain.
 
-use std::{fs, io::ErrorKind, path::PathBuf};
+use std::{fs, io::ErrorKind, path::PathBuf, sync::Mutex};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
@@ -64,15 +64,34 @@ fn keychain(access_key_id: &str) -> Result<keyring::Entry> {
     Ok(keyring::Entry::new(KEYCHAIN_SERVICE, access_key_id)?)
 }
 
+/// The secret last read from or written to the keychain, with its access key id.
+/// Each keychain read can make macOS ask for permission, so read it once per launch.
+static SECRET: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+fn remember(access_key_id: &str, secret: Option<&str>) {
+    *SECRET.lock().unwrap_or_else(|e| e.into_inner()) =
+        secret.map(|s| (access_key_id.to_string(), s.to_string()));
+}
+
 pub fn secret(access_key_id: &str) -> Result<String> {
-    Ok(keychain(access_key_id)?.get_password()?)
+    if let Some((id, secret)) = SECRET.lock().unwrap_or_else(|e| e.into_inner()).as_ref()
+        && id == access_key_id
+    {
+        return Ok(secret.clone());
+    }
+    let secret = keychain(access_key_id)?.get_password()?;
+    remember(access_key_id, Some(&secret));
+    Ok(secret)
 }
 
 pub fn store_secret(access_key_id: &str, secret: &str) -> Result<()> {
-    Ok(keychain(access_key_id)?.set_password(secret)?)
+    keychain(access_key_id)?.set_password(secret)?;
+    remember(access_key_id, Some(secret));
+    Ok(())
 }
 
 pub fn forget_secret(access_key_id: &str) {
+    remember(access_key_id, None);
     if let Ok(entry) = keychain(access_key_id) {
         let _ = entry.delete_credential();
     }

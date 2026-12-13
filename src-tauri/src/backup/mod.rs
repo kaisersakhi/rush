@@ -92,11 +92,13 @@ pub async fn backup_list(app: AppHandle) -> Result<Vec<Backup>> {
 /// then deletes all but the newest backups.
 #[tauri::command]
 pub async fn backup_now(app: AppHandle, data: String, force: bool) -> Result<Outcome> {
-    let (store, mut settings) = connected_store(&app)?;
+    // Check for changes before connecting: connecting reads the secret from the keychain.
     let hash = hex::encode(Sha256::digest(data.as_bytes()));
-    if !force && settings.last_hash.as_deref() == Some(hash.as_str()) {
-        return Ok(Outcome { uploaded: false, last_backup_at: settings.last_backup_at, deleted: 0 });
+    let saved = settings::load(&app)?;
+    if !force && saved.config.is_some() && saved.last_hash.as_deref() == Some(hash.as_str()) {
+        return Ok(Outcome { uploaded: false, last_backup_at: saved.last_backup_at, deleted: 0 });
     }
+    let (store, mut settings) = connected_store(&app)?;
 
     let now = jiff::Timestamp::now();
     store.upload(data, now).await?;
