@@ -1,42 +1,34 @@
-//! Which backups to delete: anything older than the keep window, except the newest.
+//! Which backups to delete: everything but the newest few.
 
 use super::s3::Backup;
 
-pub const KEEP_MS: i64 = 7 * 24 * 60 * 60 * 1000;
+/// How many backups to keep. A count rather than an age, so frequent edits can't pile up copies.
+pub const KEEP: usize = 20;
 
-/// The keys of backups older than `KEEP_MS`. The newest backup is always kept,
-/// so a library left unchanged for weeks still has one.
-pub fn expired(backups: &[Backup], now_ms: i64) -> Vec<String> {
+/// The keys of every backup older than the newest `KEEP`.
+pub fn expired(backups: &[Backup]) -> Vec<String> {
     let mut newest_first: Vec<&Backup> = backups.iter().collect();
     newest_first.sort_by_key(|b| std::cmp::Reverse(b.saved_at));
-    newest_first
-        .into_iter()
-        .skip(1)
-        .filter(|b| now_ms - b.saved_at > KEEP_MS)
-        .map(|b| b.key.clone())
-        .collect()
+    newest_first.into_iter().skip(KEEP).map(|b| b.key.clone()).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const DAY: i64 = 24 * 60 * 60 * 1000;
-
-    fn backup(key: &str, days_ago: i64) -> Backup {
-        Backup { key: key.into(), saved_at: 100 * DAY - days_ago * DAY, size: 1 }
+    fn backup(n: i64) -> Backup {
+        Backup { key: format!("b{n}"), saved_at: n, size: 1 }
     }
 
     #[test]
-    fn deletes_backups_older_than_a_week() {
-        let backups = [backup("new", 0), backup("six", 6), backup("eight", 8), backup("thirty", 30)];
-        assert_eq!(expired(&backups, 100 * DAY), ["eight", "thirty"]);
+    fn keeps_the_newest_and_deletes_the_rest() {
+        let backups: Vec<Backup> = (1..=KEEP as i64 + 3).map(backup).collect();
+        assert_eq!(expired(&backups), ["b3", "b2", "b1"]);
     }
 
     #[test]
-    fn always_keeps_the_newest() {
-        let backups = [backup("old", 40), backup("older", 50)];
-        assert_eq!(expired(&backups, 100 * DAY), ["older"]);
-        assert!(expired(&[backup("only", 90)], 100 * DAY).is_empty());
+    fn deletes_nothing_until_there_are_more_than_enough() {
+        let backups: Vec<Backup> = (1..=KEEP as i64).map(backup).collect();
+        assert!(expired(&backups).is_empty());
     }
 }

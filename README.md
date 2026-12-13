@@ -117,7 +117,7 @@ Rush can back up your library to any S3-compatible storage: Cloudflare R2, Amazo
 
 From then on:
 
-- About 30 seconds after you change something, Rush uploads a copy named like `rush/library-2026-12-13T15-31-44.605Z.json`. If nothing changed, it uploads nothing.
+- About 10 minutes after you change something, and each time Rush starts, it uploads a copy named like `rush/library-2026-12-13T15-31-44.605Z.json`. If nothing changed, it uploads nothing.
 - Rush keeps the latest 20 copies and deletes older ones, so storage stays small however often you make changes.
 - The bottom of the sidebar shows when the last backup happened, or that it failed.
 

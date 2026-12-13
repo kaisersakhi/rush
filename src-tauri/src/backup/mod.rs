@@ -2,8 +2,8 @@
 //!
 //! The frontend calls [`backup_now`] with the library whenever it may have
 //! changed. Rust skips the upload when nothing changed since the last one,
-//! uploads a new timestamped copy otherwise, then deletes copies older than a
-//! week (always keeping the newest). Restoring downloads a copy, and the
+//! uploads a new timestamped copy otherwise, then deletes all but the newest
+//! 20 copies. Restoring downloads a copy, and the
 //! frontend replaces its library with it.
 
 mod retention;
@@ -89,7 +89,7 @@ pub async fn backup_list(app: AppHandle) -> Result<Vec<Backup>> {
 }
 
 /// Uploads the library if it changed since the last backup (or always, with `force`),
-/// then deletes backups past the keep window.
+/// then deletes all but the newest backups.
 #[tauri::command]
 pub async fn backup_now(app: AppHandle, data: String, force: bool) -> Result<Outcome> {
     let (store, mut settings) = connected_store(&app)?;
@@ -107,7 +107,7 @@ pub async fn backup_now(app: AppHandle, data: String, force: bool) -> Result<Out
     // Tidying up is best effort: a failure here shouldn't count as a failed backup.
     let mut deleted = 0;
     if let Ok(backups) = store.list().await {
-        for key in retention::expired(&backups, now.as_millisecond()) {
+        for key in retention::expired(&backups) {
             if store.delete(&key).await.is_ok() {
                 deleted += 1;
             }

@@ -46,7 +46,7 @@ function template() {
 
       <section>
         <h3>Backups</h3>
-        <p>Rush can back up your library to Cloudflare R2, Amazon S3, Backblaze B2, Wasabi, MinIO or any other S3-compatible storage. It uploads a copy after changes and keeps a week of copies. On a new computer, connect the same bucket and Rush offers to restore.</p>
+        <p>Rush can back up your library to Cloudflare R2, Amazon S3, Backblaze B2, Wasabi, MinIO or any other S3-compatible storage. It uploads a copy after changes and keeps the latest 20 copies. On a new computer, connect the same bucket and Rush offers to restore.</p>
         <button type="button" class="ghost" data-backup>Set up backups</button>
       </section>
 

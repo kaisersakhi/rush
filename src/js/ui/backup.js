@@ -11,8 +11,12 @@ import * as store from "../store.js";
 import { icon } from "./icons.js";
 import { showToast } from "./toast.js";
 
-/** Back up this long after the last change, so a burst of edits makes one backup. */
-const AFTER_CHANGE_MS = 30_000;
+/**
+ * Back up this long after the first change since the last backup. Later changes
+ * don't push it back, so a long session still gets backed up every 10 minutes,
+ * and with 20 copies kept, history reaches back at least a few hours of editing.
+ */
+const AFTER_CHANGE_MS = 10 * 60_000;
 /** Also try now and then, so a failed backup is retried. */
 const RETRY_EVERY_MS = 15 * 60_000;
 const FIRST_CHECK_MS = 8_000;
@@ -37,10 +41,13 @@ let runAgain = false;
 /* ---------------------------------------------------------------- backing up */
 
 const scheduleBackup = (() => {
-  let timer;
+  let timer = null;
   return () => {
-    clearTimeout(timer);
-    if (status) timer = setTimeout(() => backUp(), AFTER_CHANGE_MS);
+    if (!status || timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      backUp().catch(() => {});
+    }, AFTER_CHANGE_MS);
   };
 })();
 
@@ -101,7 +108,7 @@ function setupTemplate(config, error) {
   return html`<form class="sheet-form" autocomplete="off">
     <div class="fields">
       <h2 class="sheet-title">Back up to S3-compatible storage</h2>
-      <p class="hint">Rush uploads a copy of your library after you change something and keeps a week of copies. Your secret key is kept in the system keychain.</p>
+      <p class="hint">Rush uploads a copy of your library after you change something and keeps the latest 20 copies. Your secret key is kept in the system keychain.</p>
       <label class="field">
         <span class="field-label">Service</span>
         <select name="provider">
@@ -170,7 +177,7 @@ function statusTemplate() {
         </div>
       </div>
       ${lastError && html`<p class="status error">${lastError}</p>`}
-      <p class="hint">Rush backs up 30 seconds after you change something, if anything changed. Copies older than 7 days are deleted, but the newest one is always kept.</p>
+      <p class="hint">Rush backs up 10 minutes after you change something, and when it starts, if anything changed. It keeps the latest 20 copies and deletes older ones.</p>
     </div>
     <footer class="sheet-foot">
       <button type="button" class="ghost danger" data-disconnect>Disconnect</button>
