@@ -10,7 +10,7 @@ A launcher for the web apps and deployments you open every day. Add an address a
 - **Keyboard first.** Press ⌘K (Ctrl+K on Windows and Linux), or just start typing, to jump to any link, folder or saved page.
 - **Quick to add.** Paste an address anywhere in the window, or drag a link in from your browser.
 - **Later and Bookmarks.** Save pages from your browser without switching to Rush. See [Saving pages for later](#saving-pages-for-later).
-- **Backups.** Keep a week of copies of your library in any S3-compatible storage. See [Backups](#backups).
+- **Backups.** Keep the latest 20 copies of your library in any S3-compatible storage. See [Backups](#backups).
 - **Help built in.** Press ? for an overview and every keyboard shortcut.
 
 Rush is designed for macOS first. It builds for Windows and Linux too, where it uses a standard window instead of the frosted Mac sidebar. Those builds haven't been tested yet.
@@ -118,7 +118,7 @@ Rush can back up your library to any S3-compatible storage: Cloudflare R2, Amazo
 From then on:
 
 - About 30 seconds after you change something, Rush uploads a copy named like `rush/library-2026-12-13T15-31-44.605Z.json`. If nothing changed, it uploads nothing.
-- Copies older than 7 days are deleted, but the newest one is always kept.
+- Rush keeps the latest 20 copies and deletes older ones, so storage stays small however often you make changes.
 - The bottom of the sidebar shows when the last backup happened, or that it failed.
 
 **Restoring.** Connect the same bucket on a new computer and Rush lists the backups it finds, newest first, and asks which to restore. You can also restore from the Backups sheet at any time. Before replacing a library that has anything in it, Rush backs that library up first, so you can go back.
