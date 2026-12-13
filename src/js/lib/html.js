@@ -19,6 +19,7 @@ export const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ESCA
 /** Marks trusted markup (e.g. our own SVG icons) as safe to insert unescaped. */
 export const raw = (markup) => new SafeHtml(markup);
 
+/** null, undefined and false render as nothing; 0 renders as "0", so write `count > 0 && …`, not `count && …`. */
 function serialize(value) {
   if (value == null || value === false) return "";
   if (value instanceof SafeHtml) return value.value;

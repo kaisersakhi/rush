@@ -150,7 +150,7 @@ function savedMarkup(list) {
     unread.length
       ? rows(unread)
       : html`<div class="empty"><h2>All caught up</h2><p>Everything you saved to ${LISTS[list].label} is done.</p></div>`,
-    read.length && readGroupMarkup(read),
+    read.length > 0 && readGroupMarkup(read),
   ];
 }
 
@@ -159,7 +159,7 @@ function folderPagesMarkup(folderId) {
   const later = store.pagesInFolder(folderId, Section.LATER).filter((p) => !p.readAt);
   const bookmarks = store.pagesInFolder(folderId, Section.BOOKMARKS);
   const group = (list, pages) =>
-    pages.length &&
+    pages.length > 0 &&
     html`<section class="group page-group">
       <header class="group-head">
         <span class="group-label">${icon(list)}<h2>${LISTS[list].label}</h2><span class="count">${pages.length}</span></span>
@@ -177,7 +177,7 @@ function contentMarkup(links) {
   if (folderId) {
     const pages = folderPagesMarkup(folderId);
     if (!links.length && !pages.some(Boolean)) return emptyMarkup();
-    return [links.length && linksMarkup(links, { showFolder: false }), pages];
+    return [links.length > 0 && linksMarkup(links, { showFolder: false }), pages];
   }
   if (!links.length) return emptyMarkup();
   if (section === Section.ALL && store.folders().length) return store.groupByFolder(links).map(groupMarkup);
