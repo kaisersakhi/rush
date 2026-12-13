@@ -7,11 +7,11 @@ A launcher for the web apps and deployments you open every day. Add an address a
 - **Tiles that look like the site.** Each tile takes its colour from the site's own icon.
 - **Environments at a glance.** Tag links as Production, Staging, Preview, Dev, QA or Local. Rush guesses from the address (`app.staging.acme.io` → Staging).
 - **Folders.** Group links by project, client or team. Open a whole folder at once from its right-click menu.
-- **Keyboard first.** Press ⌘K (Ctrl+K on Windows and Linux), or just start typing, to jump to any link.
+- **Keyboard first.** Press ⌘K (Ctrl+K on Windows and Linux), or just start typing, to jump to any link, folder or saved page.
 - **Quick to add.** Paste an address anywhere in the window, or drag a link in from your browser.
-- **Later and Bookmarks.** Later is a queue for anything you want to come back to: an article, a product to try, a tab you'd otherwise leave open. The Dock icon shows how many are waiting, items older than two weeks are marked, and an optional weekly reminder tells you what's there. Save the page you're reading without leaving your browser, using a shortcut on macOS (⌃⌥⌘L for Later, ⌃⌥⌘B for Bookmarks) or a bookmarklet in any browser. The shortcut opens a small panel where you choose a folder. Saved pages share your folders with your links but stay out of the launcher grid. To set it up, open Later and click **Save from your browser**.
-- **Backups.** Connect any S3-compatible storage (Cloudflare R2, Amazon S3, Backblaze B2, Wasabi, MinIO) from the sidebar. Rush uploads a copy after you change something and keeps a week of copies. Connect the same bucket on a new computer and Rush offers to restore. The secret key stays in the system keychain.
-- **Help.** Press ? for an overview of everything above and every keyboard shortcut.
+- **Later and Bookmarks.** Save pages from your browser without switching to Rush. See [Saving pages for later](#saving-pages-for-later).
+- **Backups.** Keep a week of copies of your library in any S3-compatible storage. See [Backups](#backups).
+- **Help built in.** Press ? for an overview and every keyboard shortcut.
 
 Rush is designed for macOS first. It builds for Windows and Linux too, where it uses a standard window instead of the frosted Mac sidebar. Those builds haven't been tested yet.
 
@@ -85,9 +85,49 @@ Rush isn't signed with a paid Apple or Microsoft certificate. If someone sends y
 - **macOS:** open Rush, then go to System Settings → Privacy & Security and click **Open Anyway**.
 - **Windows:** on the SmartScreen prompt, click **More info**, then **Run anyway**.
 
+## Saving pages for later
+
+Next to your launcher links, Rush keeps two lists of saved pages:
+
+- **Later** is a queue for anything you want to come back to: an article to read, a product to try, a tab you'd otherwise leave open and forget. When you're done with something, tick its ✓ and it moves to the **Done** group. To keep it instead, right-click it and choose **Move to Bookmarks**, or **Add to launcher** if you'll open it every day.
+- **Bookmarks** are pages worth keeping for reference.
+
+Saved pages can go in your folders, next to that project's links. To file one, right-click it or drag it onto a folder in the sidebar.
+
+### Saving from your browser
+
+- **Shortcuts (macOS):** in any browser, press ⌃⌥⌘L to save the current tab to Later, or ⌃⌥⌘B to save it to Bookmarks. A small panel opens over the browser. Pick a folder (the one you used last is already selected) and press ↵, or press Esc to cancel. This works in Safari, Chrome, Arc, Brave, Edge, Vivaldi and Opera. The first time, macOS asks whether Rush may control your browser. Firefox can't share its current tab, so there you copy the address first (⌘L, then ⌘C) and then press the shortcut.
+- **Bookmarklets (any browser and system):** open Later, click **Save from your browser**, and drag the two bookmarklets to your browser's bookmarks bar. Clicking one saves the page you're on, unfiled. Your browser asks whether to open Rush the first time.
+
+Rush has to be running for these to work. On macOS, closing the window keeps Rush running; click its Dock icon to bring the window back, or press ⌘Q to quit.
+
+### Keeping Later from piling up
+
+- The Dock icon shows how many items are waiting in Later.
+- Items waiting more than two weeks say so in amber ("Waiting 3 weeks").
+- **Weekly reminder:** in Later, click **Weekly reminder** and pick a day and time. Rush then sends a notification listing what's waiting, but only if something is. If Rush wasn't running at that time, the reminder comes when you next open it.
+
+## Backups
+
+Rush can back up your library to any S3-compatible storage: Cloudflare R2, Amazon S3, Backblaze B2, Wasabi, MinIO and others.
+
+1. Create a bucket, and an access key that can read and write it.
+2. In Rush, click **Set up backups** at the bottom of the sidebar (or press ⌘,).
+3. Choose your service and fill in the endpoint, bucket, region and keys. **Connect** checks them before saving anything.
+
+From then on:
+
+- About 30 seconds after you change something, Rush uploads a copy named like `rush/library-2026-12-13T15-31-44.605Z.json`. If nothing changed, it uploads nothing.
+- Copies older than 7 days are deleted, but the newest one is always kept.
+- The bottom of the sidebar shows when the last backup happened, or that it failed.
+
+**Restoring.** Connect the same bucket on a new computer and Rush lists the backups it finds, newest first, and asks which to restore. You can also restore from the Backups sheet at any time. Before replacing a library that has anything in it, Rush backs that library up first, so you can go back.
+
+**Your keys.** The secret key is kept in the system keychain. The other connection details are kept in `backup.json`, next to your library but never inside it, so they aren't uploaded. Builds you make yourself aren't code-signed, so after each rebuild macOS asks once whether Rush may read its key from the keychain; choose **Always Allow**.
+
 ## Where your links are kept
 
-Everything Rush knows lives in one file, `library.json`. It never leaves your computer, except that Rush visits each site once to fetch its name and icon.
+Your links, folders and saved pages live in one file, `library.json`. Backup settings are in `backup.json` beside it. Your library leaves your computer only if you turn on backups, and then only to your own bucket. Rush also visits each site once to fetch its name and icon.
 
 | System | Location |
 | --- | --- |
@@ -101,13 +141,16 @@ On Windows and Linux, use Ctrl wherever this table says ⌘, and Shift for ⇧.
 
 | Keys | Action |
 | --- | --- |
-| ⌘K, ⌘F, or just start typing | Jump to a link or folder |
+| ⌘K, ⌘F, or just start typing | Jump to a link, folder or saved page |
 | ⌘N / ⇧⌘N | Add a link / new folder |
 | ⌘V (anywhere) | Add the copied address |
 | Arrow keys, ↵ | Move between links, open one |
 | ⌘E · ⌘D · ⌘⌫ | Edit · pin · delete the selected link |
 | ⌘1–9 | Switch sidebar section |
 | ⌘\\ | Switch between grid and list |
+| ⌘, | Backups |
+| ? | Help |
+| ⌃⌥⌘L / ⌃⌥⌘B, in any app (macOS) | Save the current browser tab to Later / Bookmarks |
 
 To reorganise, drag tiles onto a folder or onto Pinned, or between other tiles. To add a link, drag one in from your browser.
 
@@ -117,14 +160,24 @@ To reorganise, drag tiles onto a folder or onto Pinned, or between other tiles. 
 cd src-tauri && cargo run
 ```
 
-The interface in `src/` is plain HTML, CSS and JavaScript, so there's no Node build step.
+The interface in `src/` is plain HTML, CSS and JavaScript, so there's no Node build step. `index.html` is the main window and `quick-save.html` is the panel the save shortcuts open.
+
+`rush://` links (the bookmarklets) only reach a built app that macOS has registered, not `cargo run`. To try them, build the app bundle and open it once.
 
 ### Tests
 
 ```sh
 cd src-tauri && cargo test                 # Rust, offline
 npm test                                   # interface logic (needs Node, no packages)
-cd src-tauri && cargo test -- --ignored    # fetches real sites
+cd src-tauri && cargo test -- --ignored finds_icons_for_real_sites   # fetches real sites
+```
+
+The backup test talks to a real S3 server. To run it against a throwaway local one, using [rclone](https://rclone.org):
+
+```sh
+mkdir -p /tmp/s3/backups
+rclone serve s3 --auth-key test,testsecret --addr 127.0.0.1:8333 /tmp/s3 &
+cd src-tauri && RUSH_S3_TEST=http://127.0.0.1:8333 cargo test -- --ignored round_trip
 ```
 
 ### App icon
