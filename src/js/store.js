@@ -121,6 +121,12 @@ export const isCollapsed = (groupKey) => !!library.prefs.collapsed[groupKey];
 
 export const section = () => currentSection;
 
+/** Lanes need folders to lay out side by side, so they only apply in All links when there are some. */
+export const lanesAvailable = () => currentSection === Section.ALL && library.folders.length > 0;
+export const VIEWS = ["grid", "list", "lanes"];
+/** The view actually shown: the saved preference, with lanes falling back to the grid where they don't apply. */
+export const view = () => (library.prefs.view === "lanes" && !lanesAvailable() ? "grid" : library.prefs.view);
+
 /** Sidebar order, used for ⌘1–9. */
 export const sectionOrder = () => [Section.ALL, Section.PINNED, Section.RECENT, Section.LATER, Section.BOOKMARKS, ...library.folders.map((f) => Section.folder(f.id))];
 
@@ -145,15 +151,18 @@ export function linksIn(s = currentSection) {
   return sortLinks(library.links, sort);
 }
 
-/** Splits links into one group per folder (in sidebar order), then Unfiled. Empty groups are dropped. */
-export function groupByFolder(links) {
+/**
+ * Splits links into one group per folder (in sidebar order), then Unfiled. Empty groups are dropped,
+ * unless `keepEmptyFolders`, which keeps empty folders (never an empty Unfiled) so they can take drops.
+ */
+export function groupByFolder(links, { keepEmptyFolders = false } = {}) {
   const groups = library.folders.map((folder) => ({
     key: folder.id,
     folder,
     links: links.filter((l) => l.folderId === folder.id),
   }));
   groups.push({ key: UNFILED, folder: null, links: links.filter((l) => !getFolder(l.folderId)) });
-  return groups.filter((g) => g.links.length);
+  return groups.filter((g) => g.links.length || (keepEmptyFolders && g.folder));
 }
 
 /* ---------------------------------------------------------------- navigation */

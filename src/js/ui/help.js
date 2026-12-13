@@ -14,7 +14,7 @@ const SHORTCUTS = [
   ["Add a link", keys("⌘N"), "or paste an address anywhere"],
   ["New folder", keys("⇧⌘N")],
   ["Go to a section in the sidebar", keys("⌘1"), html`through ${keys("⌘9")}`],
-  ["Switch between grid and list", keys("⌘\\")],
+  ["Switch between grid, list and lanes", keys("⌘\\"), "lanes in All links"],
   ["Move between links", keys("←", "→", "↑", "↓")],
   ["Open the selected link or page", keys("↵")],
   ["Edit the selected link", keys("⌘E")],

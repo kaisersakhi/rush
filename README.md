@@ -164,7 +164,7 @@ On Windows and Linux, use Ctrl wherever this table says ⌘, and Shift for ⇧.
 | Arrow keys, ↵ | Move between links, open one |
 | ⌘E · ⌘D · ⌘⌫ | Edit · pin · delete the selected link |
 | ⌘1–9 | Switch sidebar section |
-| ⌘\\ | Switch between grid and list |
+| ⌘\\ | Switch between grid, list and lanes (lanes in All links) |
 | ⌘, | Backups |
 | ? | Help |
 | ⌃⌥⌘L / ⌃⌥⌘B, in any app (macOS) | Save the current browser tab to Later / Bookmarks |

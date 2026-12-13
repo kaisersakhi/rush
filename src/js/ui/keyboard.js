@@ -11,7 +11,11 @@ import { openBackup } from "./backup.js";
 import { openHelp } from "./help.js";
 import { hasForeignModifier, hasModifier } from "../lib/platform.js";
 
-const toggleView = () => store.setPref("view", store.prefs().view === "grid" ? "list" : "grid");
+/** Cycles grid → list → lanes, skipping lanes where they don't apply. */
+function toggleView() {
+  const views = store.lanesAvailable() ? store.VIEWS : store.VIEWS.filter((v) => v !== "lanes");
+  store.setPref("view", views[(views.indexOf(store.view()) + 1) % views.length]);
+}
 
 /** Work anywhere, unless a dialog is open. Checked in order. */
 const GLOBAL = [

@@ -24,7 +24,10 @@ export function focusLink(id, { arrived = false } = {}) {
   if (arrived) el.classList.add("arrived");
 }
 
-/** Arrow-key navigation that follows the visual grid, across folder groups. */
+/**
+ * Arrow-key navigation that follows the layout, across folder groups. In lanes,
+ * left and right jump to the nearest link in the next lane over.
+ */
 export function moveFocus(key) {
   const items = $$(ITEMS, content());
   if (!items.length) return;
@@ -32,25 +35,28 @@ export function moveFocus(key) {
   if (!current) return items[0].focus();
 
   const index = items.indexOf(current);
+  const horizontal = key === "ArrowLeft" || key === "ArrowRight";
+  const forward = key === "ArrowRight" || key === "ArrowDown";
   const next =
-    key === "ArrowRight" ? items[index + 1]
-    : key === "ArrowLeft" ? items[index - 1]
-    : nearestVertically(items, current, key === "ArrowDown" ? 1 : -1);
+    horizontal && !current.closest(".lane") ? items[index + (forward ? 1 : -1)]
+    : nearest(items, current, horizontal ? "x" : "y", forward ? 1 : -1);
 
   next?.focus();
-  next?.scrollIntoView({ block: "nearest" });
+  next?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-function nearestVertically(items, from, direction) {
+/** The closest item past `from` along `axis` in `direction`, preferring ones lined up with it. */
+function nearest(items, from, axis, direction) {
+  const [start, crossStart, crossSize] = axis === "y" ? ["top", "left", "width"] : ["left", "top", "height"];
   const origin = from.getBoundingClientRect();
-  const originX = origin.left + origin.width / 2;
+  const originCross = origin[crossStart] + origin[crossSize] / 2;
   let best = null;
   let bestScore = Infinity;
   for (const el of items) {
     const box = el.getBoundingClientRect();
-    const dy = (box.top - origin.top) * direction;
-    if (dy <= 4) continue;
-    const score = dy * 4 + Math.abs(box.left + box.width / 2 - originX);
+    const d = (box[start] - origin[start]) * direction;
+    if (d <= 4) continue;
+    const score = d * 4 + Math.abs(box[crossStart] + box[crossSize] / 2 - originCross);
     if (score < bestScore) [best, bestScore] = [el, score];
   }
   return best;

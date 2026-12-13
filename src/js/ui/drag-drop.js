@@ -69,7 +69,7 @@ function dropTarget(e) {
     if (linkEl.dataset.linkId === dragging.linkId || !canReorder()) return null;
     const box = linkEl.getBoundingClientRect();
     const after =
-      store.prefs().view === "list" ? e.clientY > box.top + box.height / 2 : e.clientX > box.left + box.width / 2;
+      store.view() !== "grid" ? e.clientY > box.top + box.height / 2 : e.clientX > box.left + box.width / 2;
     return { kind: "link-order", el: linkEl, after };
   }
 

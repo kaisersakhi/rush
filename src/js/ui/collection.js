@@ -1,4 +1,4 @@
-/** The main area: toolbar, then the current section's links as a grid or list, or its saved pages. */
+/** The main area: toolbar, then the current section's links as a grid, list or folder lanes, or its saved pages. */
 
 import { $, $$, html, render } from "../lib/html.js";
 import { plural } from "../lib/util.js";
@@ -31,7 +31,8 @@ function subtitle(links) {
 }
 
 function renderToolbar(links) {
-  const { view, sort } = store.prefs();
+  const { sort } = store.prefs();
+  const view = store.view();
   const saved = Section.isSaved(store.section());
   $("#title").textContent = store.sectionTitle();
   $("#subtitle").textContent = subtitle(links);
@@ -50,6 +51,7 @@ function renderToolbar(links) {
   sortButton.hidden = saved || store.section() === Section.RECENT || !store.allLinks().length;
   render(sortButton, html`${icon("sort")}<span>${SORT_OPTIONS.find((o) => o.id === sort)?.label}</span>`);
 
+  $('[data-view="lanes"]').hidden = !store.lanesAvailable();
   for (const button of $$("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
 }
 
@@ -59,7 +61,7 @@ function renderToolbar(links) {
 const mixesFolders = (section) => !Section.folderId(section);
 
 function linksMarkup(links, { showFolder }) {
-  if (store.prefs().view === "list") return html`<div class="rows">${links.map((l) => row(l, { showFolder }))}</div>`;
+  if (store.view() === "list") return html`<div class="rows">${links.map((l) => row(l, { showFolder }))}</div>`;
   return html`<div class="grid">${links.map((l) => tile(l))}</div>`;
 }
 
@@ -78,6 +80,30 @@ function groupMarkup({ key, folder, links }) {
     ${!collapsed && linksMarkup(links, { showFolder: false })}
   </section>`;
 }
+
+/** Lanes: one column per folder, side by side. A collapsed lane folds into a narrow strip. */
+function laneMarkup({ key, folder, links }) {
+  const collapsed = store.isCollapsed(key);
+  const name = folder?.name ?? "Unfiled";
+  return html`<section class="lane ${collapsed && "collapsed"}" data-drop-folder="${folder?.id ?? ""}">
+    <header class="lane-head">
+      <button type="button" class="group-toggle" data-toggle-group="${key}" aria-expanded="${String(!collapsed)}" title="${collapsed ? `Show ${name}` : `Fold ${name}`}">
+        <span class="chev">${icon("chevron")}</span>
+        ${folder ? folderDot(folder.color) : html`<span class="fdot none"></span>`}
+        <h2>${name}</h2>
+        <span class="count">${links.length}</span>
+      </button>
+    </header>
+    ${!collapsed &&
+    html`<div class="lane-body">
+      ${links.length
+        ? html`<div class="rows">${links.map((l) => row(l, { showFolder: false }))}</div>`
+        : html`<p class="lane-empty">Drag links here</p>`}
+    </div>`}
+  </section>`;
+}
+
+const lanesMarkup = (links) => html`<div class="lanes">${store.groupByFolder(links, { keepEmptyFolders: true }).map(laneMarkup)}</div>`;
 
 const addButton = (label) => html`<button type="button" class="primary" data-add-link>${icon("plus")}${label}</button>`;
 
@@ -180,6 +206,7 @@ function contentMarkup(links) {
     return [links.length > 0 && linksMarkup(links, { showFolder: false }), pages];
   }
   if (!links.length) return emptyMarkup();
+  if (store.view() === "lanes") return lanesMarkup(links);
   if (section === Section.ALL && store.folders().length) return store.groupByFolder(links).map(groupMarkup);
   return linksMarkup(links, { showFolder: mixesFolders(section) });
 }
@@ -190,6 +217,7 @@ export function renderCollection() {
   const focusedPageId = focusedPageElement()?.dataset.pageId;
   renderToolbar(links);
   render(content, contentMarkup(links));
+  content.classList.toggle("has-lanes", store.view() === "lanes" && !!$(".lanes", content));
   if (focusedId) linkElement(focusedId)?.focus({ preventScroll: true });
   if (focusedPageId) pageElement(focusedPageId)?.focus({ preventScroll: true });
 }

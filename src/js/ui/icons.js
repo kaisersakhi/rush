@@ -5,6 +5,7 @@ const PATHS = {
   plus: '<path d="M8 3.25v9.5M3.25 8h9.5"/>',
   grid: '<rect x="2.75" y="2.75" width="4.25" height="4.25" rx="1.2"/><rect x="9" y="2.75" width="4.25" height="4.25" rx="1.2"/><rect x="2.75" y="9" width="4.25" height="4.25" rx="1.2"/><rect x="9" y="9" width="4.25" height="4.25" rx="1.2"/>',
   list: '<path d="M5.75 4h7.5M5.75 8h7.5M5.75 12h7.5"/><circle cx="3" cy="4" r=".6" fill="currentColor"/><circle cx="3" cy="8" r=".6" fill="currentColor"/><circle cx="3" cy="12" r=".6" fill="currentColor"/>',
+  lanes: '<rect x="2.75" y="2.75" width="3" height="10.5" rx="1"/><rect x="6.5" y="2.75" width="3" height="7" rx="1"/><rect x="10.25" y="2.75" width="3" height="8.75" rx="1"/>',
   stack: '<path d="m8 2.5 5.5 2.75L8 8 2.5 5.25 8 2.5Z"/><path d="m2.5 8.25 5.5 2.75 5.5-2.75"/><path d="m2.5 11 5.5 2.75L13.5 11"/>',
   pin: '<path d="M10.2 2.5 13.5 5.8l-2.1.9-2.2 2.2.1 2.6-1 1-2.2-2.2-3 3M5.3 8.2 7.8 10.7M6.9 4.8l2.2-2.2"/><path d="m9.1 2.6 4.3 4.3"/>',
   pinned: '<path d="M9.6 2.4a.9.9 0 0 1 1.3 0l2.7 2.7a.9.9 0 0 1 0 1.3l-1.9 1.9-.2 2.4a.9.9 0 0 1-.3.6l-.6.6-5.6-5.6.6-.6a.9.9 0 0 1 .6-.3l2.4-.2 1-1Z" fill="currentColor" stroke="none"/><path d="m5.7 10.3-3 3"/>',

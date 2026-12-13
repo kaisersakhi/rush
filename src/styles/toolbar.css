@@ -42,7 +42,7 @@
 .tool:hover { background: var(--hover); color: var(--ink); }
 .tool[hidden] { display: none; }
 
-/* segmented control (grid / list) */
+/* segmented control (grid / list / lanes) */
 .seg {
   display: flex;
   padding: 2px;
@@ -78,4 +78,5 @@
   .toolbar .primary { padding: 0 9px; }
 }
 .toolbar .primary[hidden],
-.seg[hidden] { display: none; }
+.seg[hidden],
+.seg button[hidden] { display: none; }
