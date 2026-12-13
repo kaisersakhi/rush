@@ -2,38 +2,75 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="stylesheet" href="styles.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tauri App</title>
-    <script type="module" src="/main.js" defer></script>
+    <title>Rush</title>
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/sidebar.css" />
+    <link rel="stylesheet" href="styles/toolbar.css" />
+    <link rel="stylesheet" href="styles/collection.css" />
+    <link rel="stylesheet" href="styles/sheets.css" />
+    <link rel="stylesheet" href="styles/palette.css" />
+    <link rel="stylesheet" href="styles/overlays.css" />
+    <script type="module" src="js/main.js"></script>
   </head>
 
   <body>
-    <main class="container">
-      <h1>Welcome to Tauri</h1>
+    <div class="app">
+      <aside class="sidebar" data-tauri-drag-region>
+        <div class="sidebar-top" data-tauri-drag-region></div>
+        <button class="jump" type="button" data-open-palette>
+          <span class="jump-icon" data-icon="search"></span>
+          <span class="jump-label">Jump to…</span>
+          <kbd>⌘K</kbd>
+        </button>
+        <nav id="nav" aria-label="Library"></nav>
+      </aside>
 
-      <div class="row">
-        <a href="https://tauri.app" target="_blank">
-          <img src="/assets/tauri.svg" class="logo tauri" alt="Tauri logo" />
-        </a>
-        <a
-          href="https://developer.mozilla.org/en-US/docs/Web/JavaScript"
-          target="_blank"
-        >
-          <img
-            src="/assets/javascript.svg"
-            class="logo vanilla"
-            alt="JavaScript logo"
-          />
-        </a>
+      <main class="main">
+        <header class="toolbar" data-tauri-drag-region>
+          <div class="heading" data-tauri-drag-region>
+            <h1 id="title" data-tauri-drag-region></h1>
+            <span id="subtitle" class="subtitle" data-tauri-drag-region></span>
+          </div>
+          <div class="tools">
+            <button class="tool" type="button" id="sort-btn"></button>
+            <div class="seg" role="group" aria-label="View">
+              <button type="button" data-view="grid" title="Grid" aria-label="Grid view" data-icon="grid"></button>
+              <button type="button" data-view="list" title="List" aria-label="List view" data-icon="list"></button>
+            </div>
+            <button class="primary" type="button" data-add-link title="Add link (⌘N)">
+              <span data-icon="plus"></span>Add link
+            </button>
+          </div>
+        </header>
+        <section id="content" class="content" tabindex="-1"></section>
+      </main>
+    </div>
+
+    <div id="drop-hint" class="drop-hint" hidden>
+      <div class="drop-card">
+        <span data-icon="plus"></span>
+        <p>Drop to add this link</p>
       </div>
-      <p>Click on the Tauri logo to learn more about the framework</p>
+    </div>
 
-      <form class="row" id="greet-form">
-        <input id="greet-input" placeholder="Enter a name..." />
-        <button type="submit">Greet</button>
-      </form>
-      <p id="greet-msg"></p>
-    </main>
+    <dialog id="link-editor" class="sheet"></dialog>
+    <dialog id="folder-editor" class="sheet sheet-small"></dialog>
+
+    <dialog id="palette" class="palette">
+      <div class="pal-search">
+        <span data-icon="search"></span>
+        <input id="pal-input" type="text" placeholder="Jump to a link or folder" autocomplete="off" spellcheck="false" aria-controls="pal-list" />
+      </div>
+      <div id="pal-list" class="pal-list" role="listbox"></div>
+      <footer class="pal-foot">
+        <span><kbd>↵</kbd> Open</span>
+        <span><kbd>⌘↵</kbd> Edit</span>
+        <span><kbd>esc</kbd> Close</span>
+      </footer>
+    </dialog>
+
+    <div id="menu" class="menu" popover></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

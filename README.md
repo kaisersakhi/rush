@@ -1,7 +1,34 @@
-# Tauri + Vanilla
+# Rush
 
-This template should help get you started developing with Tauri in vanilla HTML, CSS and Javascript.
+A Mac launcher for the web apps and deployments you open every day. Add an address and Rush fetches the page's name and icon. Click a tile to open it in your default browser.
 
-## Recommended IDE Setup
+## Run
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+```sh
+cd src-tauri && cargo run
+```
+
+No Node toolchain is needed: the frontend in `src/` is plain HTML, CSS and JS.
+
+Your library is stored in `~/Library/Application Support/com.kaisersakhi.rush/library.json`.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| ⌘K, ⌘F, or just start typing | Jump to a link or folder |
+| ⌘N / ⇧⌘N | Add link / new folder |
+| ⌘V (anywhere) | Add the copied address |
+| Arrow keys, ↵ | Move between links, open |
+| ⌘E · ⌘D · ⌘⌫ | Edit · pin · delete the focused link |
+| ⌘1–9 | Switch sidebar section |
+| ⌘\\ | Toggle grid / list |
+
+Drag a link from your browser into the window to add it. Drag tiles onto a folder or onto Pinned, or between tiles to reorder them.
+
+## Tests
+
+```sh
+cd src-tauri && cargo test                 # offline
+cd src-tauri && cargo test -- --ignored    # fetches real sites
+```

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "rush",
+  "productName": "Rush",
   "version": "0.1.0",
   "identifier": "com.kaisersakhi.rush",
   "build": {
@@ -10,14 +10,32 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "rush",
-        "width": 800,
-        "height": 600
+        "label": "main",
+        "title": "Rush",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 720,
+        "minHeight": 480,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "transparent": true,
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 24
+        },
+        "windowEffects": {
+          "effects": [
+            "sidebar"
+          ],
+          "state": "followsWindowActiveState"
+        },
+        "dragDropEnabled": false
       }
     ],
     "security": {
       "csp": null
-    }
+    },
+    "macOSPrivateApi": true
   },
   "bundle": {
     "active": true,

@@ -1,0 +1,165 @@
+/* Rush: native Mac chrome stays quiet; each app's own colour carries the grid. */
+
+:root {
+  color-scheme: light dark;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --accent: #0a84ff;
+  --danger: #e5484d;
+  --warning: #c27c0e;
+
+  --canvas: #f5f6f8;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --ink: #16181d;
+  --ink-2: #555b66;
+  --ink-3: #8b909a;
+  --line: rgb(20 24 32 / 0.09);
+  --line-strong: rgb(20 24 32 / 0.16);
+  --hover: rgb(20 24 32 / 0.05);
+  /* icons sit on a light plate in both modes so dark favicons stay legible */
+  --plate: #ffffff;
+  --sidebar-tint: rgb(246 247 249 / 0.35);
+  --shadow-tile: 0 1px 1px rgb(20 24 32 / 0.04), 0 2px 6px -2px rgb(20 24 32 / 0.06);
+  --shadow-pop: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 12px 32px -8px rgb(20 24 32 / 0.28), 0 4px 10px -4px rgb(20 24 32 / 0.12);
+  /* how strongly a tile's band takes on the site's colour */
+  --band-mix: 15%;
+
+  --sidebar-width: 236px;
+  --r-tile: 12px;
+  --r-ctl: 7px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@supports (color: AccentColor) {
+  :root { --accent: AccentColor; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #1c1d20;
+    --surface: #26272b;
+    --raised: #2c2d32;
+    --ink: #ecedf0;
+    --ink-2: #a8acb5;
+    --ink-3: #777c86;
+    --line: rgb(255 255 255 / 0.08);
+    --line-strong: rgb(255 255 255 / 0.15);
+    --hover: rgb(255 255 255 / 0.06);
+    --plate: #f4f5f7;
+    --sidebar-tint: rgb(30 31 34 / 0.25);
+    --shadow-tile: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-pop: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+    --band-mix: 24%;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  /* transparent so the window's vibrancy shows through the sidebar */
+  background: transparent;
+  color: var(--ink);
+  font: 13px/1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+input, textarea, select, button { font: inherit; color: inherit; }
+button { cursor: default; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+svg { display: block; flex: none; }
+h1, h2, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+kbd {
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--hover);
+  color: var(--ink-3);
+  font: 500 11px/1 var(--font);
+  letter-spacing: 0.02em;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  height: 100vh;
+  transition: opacity 0.2s;
+}
+body:not(.ready) .app { opacity: 0; }
+
+/* ---------------------------------------------------------------- buttons */
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px 0 9px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.25), 0 0.5px 1px rgb(0 0 0 / 0.2);
+}
+.primary:hover { filter: brightness(1.06); }
+.primary:active { filter: brightness(0.94); }
+
+.ghost {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--hover);
+  font-weight: 500;
+}
+.ghost:hover { background: var(--line-strong); }
+.ghost.danger { background: none; color: var(--danger); }
+.ghost.danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink-3);
+}
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+
+/* folder colour dot, used in group headers, menus and the palette */
+.fdot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--f);
+}
+.fdot.none { background: none; box-shadow: inset 0 0 0 1.25px var(--ink-3); }
+
+@media (max-width: 860px) {
+  :root { --sidebar-width: 200px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,78 @@
+import * as store from "../store.js";
+import * as actions from "./actions.js";
+import { showLinkMenu } from "./context-menus.js";
+import { isDialogOpen } from "./dialogs.js";
+import { focusedLinkElement, moveFocus } from "./focus.js";
+import { openFolderEditor } from "./folder-editor.js";
+import { openLinkEditor } from "./link-editor.js";
+import { isMenuOpen } from "./menu.js";
+import { openPalette } from "./palette.js";
+
+const toggleView = () => store.setPref("view", store.prefs().view === "grid" ? "list" : "grid");
+
+/** Work anywhere, unless a dialog is open. Checked in order. */
+const GLOBAL = [
+  { key: "k", mod: true, run: () => openPalette() },
+  { key: "f", mod: true, run: () => openPalette() },
+  { key: "n", mod: true, shift: true, run: () => openFolderEditor() },
+  { key: "n", mod: true, run: () => openLinkEditor() },
+  { key: "\\", mod: true, run: toggleView },
+];
+
+/** Act on the focused tile or row. */
+const ON_LINK = [
+  { key: "enter", run: (link) => actions.openLink(link) },
+  { key: "e", mod: true, run: (link) => openLinkEditor({ link }) },
+  { key: "d", mod: true, run: (link) => actions.togglePin(link) },
+  { key: "backspace", mod: true, run: (link) => actions.deleteLink(link) },
+  { key: "contextmenu", run: (link, el) => showLinkMenuAt(link, el) },
+  { key: "f10", shift: true, run: (link, el) => showLinkMenuAt(link, el) },
+];
+
+const matches = (e, { key, mod = false, shift = false }) =>
+  e.key.toLowerCase() === key && e.metaKey === mod && e.shiftKey === shift && !e.ctrlKey && !e.altKey;
+
+function showLinkMenuAt(link, el) {
+  const { left, bottom } = el.getBoundingClientRect();
+  showLinkMenu(link, { x: left + 12, y: bottom - 8 });
+}
+
+const isTyping = (e) => !!e.target.closest?.("input, textarea, select");
+const isPrintable = (e) => e.key.length === 1 && /\S/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey;
+
+function handleKeydown(e) {
+  if (isDialogOpen()) return;
+
+  const global = GLOBAL.find((shortcut) => matches(e, shortcut));
+  if (global) {
+    e.preventDefault();
+    return global.run();
+  }
+  if (e.metaKey && /^[1-9]$/.test(e.key)) {
+    e.preventDefault();
+    const section = store.sectionOrder()[Number(e.key) - 1];
+    if (section) store.setSection(section);
+    return;
+  }
+  if (isTyping(e) || isMenuOpen()) return;
+
+  if (e.key.startsWith("Arrow")) {
+    e.preventDefault();
+    return moveFocus(e.key);
+  }
+  const element = focusedLinkElement();
+  const link = element && store.getLink(element.dataset.linkId);
+  const onLink = link && ON_LINK.find((shortcut) => matches(e, shortcut));
+  if (onLink) {
+    e.preventDefault();
+    return onLink.run(link, element);
+  }
+  if (isPrintable(e)) {
+    e.preventDefault();
+    openPalette(e.key);
+  }
+}
+
+export function installKeyboard() {
+  document.addEventListener("keydown", handleKeydown);
+}

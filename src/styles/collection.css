@@ -1,0 +1,320 @@
+/* ---------------------------------------------------------------- folder groups (All links) */
+
+.group + .group { margin-top: 26px; }
+.group-head { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+.group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  /* the chevron hangs in the margin so names line up with the tiles */
+  margin-left: -22px;
+  padding: 2px 6px 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+.group-toggle:hover { background: var(--hover); }
+.group-toggle h2 { font-size: 13px; font-weight: 650; }
+.group-toggle .count { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chev { color: var(--ink-3); transform: rotate(90deg); transition: transform 0.18s var(--ease); }
+.chev svg { width: 12px; height: 12px; }
+.group.collapsed .chev { transform: none; }
+.group-head .rule { flex: 1; height: 0.5px; background: var(--line); }
+.group.drop-target .group-head .rule { height: 2px; background: var(--accent); }
+
+/* ---------------------------------------------------------------- tiles */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: 14px;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  box-shadow: var(--shadow-tile), 0 0 0 0.5px var(--line-strong);
+  outline: none;
+  transition: box-shadow 0.15s, transform 0.15s var(--ease);
+}
+.tile:hover { box-shadow: var(--shadow-tile), 0 0 0 1px color-mix(in srgb, var(--c) 55%, var(--line-strong)); }
+.tile:focus-visible { box-shadow: var(--shadow-tile), 0 0 0 2px var(--accent); }
+.tile:active { transform: scale(0.985); }
+
+/* the band takes on the site's own colour */
+.tile-band {
+  position: relative;
+  height: 74px;
+  padding: 14px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--c) calc(var(--band-mix) + 10%), transparent), transparent 70%),
+    color-mix(in oklab, var(--c) var(--band-mix), var(--surface));
+}
+
+.tile-icon,
+.row-icon,
+.pal-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  background: var(--plate);
+}
+.tile-icon img,
+.row-icon img,
+.pal-icon img { width: 100%; height: 100%; object-fit: contain; }
+.tile-icon.mono,
+.row-icon.mono,
+.pal-icon.mono {
+  padding: 0;
+  background: var(--c);
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.15);
+}
+
+.tile-icon {
+  width: 40px;
+  height: 40px;
+  padding: 7px;
+  border-radius: 11px;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 3px 8px -3px color-mix(in srgb, var(--c) 60%, transparent);
+  transition: transform 0.2s var(--ease);
+}
+.tile-icon.mono { font-size: 18px; }
+
+.tile-flags {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pinned { display: inline-flex; color: var(--ink-2); }
+.pinned svg { width: 13px; height: 13px; }
+
+/* the launch button that appears on hover */
+.tile-go {
+  position: absolute;
+  right: 10px;
+  bottom: -14px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+  box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--c) 70%, transparent), 0 0 0 2.5px var(--surface);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.15s, transform 0.18s var(--ease);
+}
+.tile:hover .tile-go,
+.tile:focus-visible .tile-go { opacity: 1; transform: none; }
+
+.tile-body { min-width: 0; padding: 12px 14px 13px; }
+.tile-name {
+  padding-right: 24px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tile-host {
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* environment badge */
+.env {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px 0 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+.env::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--e);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--e) 25%, transparent);
+}
+
+/* ---------------------------------------------------------------- motion */
+
+/* launching: the icon lifts toward the corner, as if leaving for the browser */
+.tile.launching .tile-icon,
+.row.launching .row-icon { animation: lift 0.5s var(--ease); }
+.tile.launching .tile-go { animation: go 0.5s var(--ease); }
+@keyframes lift {
+  40% { transform: translate(3px, -4px) scale(1.08); }
+}
+@keyframes go {
+  0% { opacity: 1; transform: none; }
+  45% { opacity: 1; transform: translate(3px, -3px) scale(1.15); }
+}
+
+.arrived { animation: arrive 0.6s var(--ease); }
+@keyframes arrive {
+  from { opacity: 0; transform: scale(0.94); }
+}
+
+/* ---------------------------------------------------------------- list */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  box-shadow: var(--shadow-tile), 0 0 0 0.5px var(--line-strong);
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px 0 12px;
+  outline: none;
+}
+.row + .row { box-shadow: inset 0 0.5px 0 var(--line); }
+/* a sliver of the site's colour on hover */
+.row::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.row:hover { background: var(--hover); }
+.row:hover::before { opacity: 1; }
+.row:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.row:focus-visible::before { opacity: 1; background: var(--accent); }
+
+.row-icon,
+.pal-icon {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1);
+}
+.row-icon.mono,
+.pal-icon.mono { font-size: 13px; }
+
+.row-main { display: flex; flex: 1; align-items: baseline; gap: 10px; min-width: 0; }
+.row-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.row-host { overflow: hidden; color: var(--ink-3); white-space: nowrap; text-overflow: ellipsis; }
+.row-env { display: flex; width: 82px; }
+.row-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 130px;
+  overflow: hidden;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.row-time { width: 84px; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+
+@media (max-width: 860px) {
+  .row-folder, .row-time { display: none; }
+}
+
+/* ---------------------------------------------------------------- drag and drop */
+
+.dragging { opacity: 0.35; }
+.tile.drop-before::after,
+.tile.drop-after::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.tile.drop-before,
+.tile.drop-after { overflow: visible; }
+.tile.drop-before::after { left: -9px; }
+.tile.drop-after::after { right: -9px; }
+.row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+
+/* ---------------------------------------------------------------- empty states */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  padding: 48px 0;
+}
+.empty h2 { font-size: 15px; font-weight: 650; }
+.empty p { color: var(--ink-2); line-height: 1.5; }
+.empty .primary { margin-top: 8px; }
+
+.empty-hero { align-items: center; margin: 6vh auto 0; text-align: center; }
+.empty-hero h2 { font-size: 19px; letter-spacing: -0.01em; }
+
+/* three sketch tiles above the first-run message */
+.ghosts { position: relative; width: 220px; height: 112px; margin-bottom: 18px; }
+.ghosts i {
+  position: absolute;
+  width: 104px;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-tile), 0 0 0 0.5px var(--line-strong);
+}
+.ghosts i::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46px;
+  background: color-mix(in oklab, var(--g) var(--band-mix), var(--surface));
+}
+.ghosts i::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--g);
+  box-shadow: 0 0 0 3px var(--plate);
+}
+.ghosts i:nth-child(1) { --g: #e2a336; top: 18px; left: 0; transform: rotate(-8deg); }
+.ghosts i:nth-child(2) { --g: #8e4ec6; top: 18px; right: 0; transform: rotate(8deg); }
+.ghosts i:nth-child(3) { --g: #0090ff; top: 0; left: 58px; z-index: 1; }

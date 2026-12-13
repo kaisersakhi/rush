@@ -1,0 +1,55 @@
+.palette {
+  width: min(600px, calc(100vw - 40px));
+  margin-top: 14vh;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.palette::backdrop { background: rgb(10 12 16 / 0.12); }
+
+.pal-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 18px;
+  border-bottom: 0.5px solid var(--line);
+  color: var(--ink-3);
+}
+.pal-search svg { width: 18px; height: 18px; }
+.pal-search input {
+  flex: 1;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  outline: none;
+}
+.pal-search input::placeholder { color: var(--ink-3); }
+
+.pal-list { max-height: min(420px, 55vh); padding: 6px; overflow-y: auto; }
+.pal-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 46px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+.pal-item.selected { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.pal-glyph { background: var(--hover); color: var(--ink-2); box-shadow: none; }
+.pal-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.pal-name { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.pal-sub { overflow: hidden; color: var(--ink-3); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.pal-folder { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.pal-empty { padding: 22px 14px; color: var(--ink-3); }
+
+.pal-foot {
+  display: flex;
+  gap: 16px;
+  padding: 9px 18px;
+  border-top: 0.5px solid var(--line);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.pal-foot kbd { margin-right: 4px; }

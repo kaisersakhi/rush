@@ -1,0 +1,61 @@
+/** Markup shared by the grid, the list, the palette and the editor preview. */
+
+import { html } from "../lib/html.js";
+import { timeAgo } from "../lib/util.js";
+import { linkColor } from "../domain/colors.js";
+import { environmentById } from "../domain/environments.js";
+import { displayName } from "../domain/links.js";
+import { prettyUrl } from "../domain/url.js";
+import * as store from "../store.js";
+import { icon } from "./icons.js";
+
+/** The site's icon on a plate, or its first letter when there is no icon. */
+export function linkIcon(link, className) {
+  if (link.icon) {
+    return html`<span class="${className}"><img src="${link.icon}" alt="" draggable="false" /></span>`;
+  }
+  const letter = displayName(link).match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "?";
+  return html`<span class="${className} mono" style="--c:${linkColor(link)}">${letter}</span>`;
+}
+
+export function environmentBadge(envId) {
+  const env = environmentById(envId);
+  return env ? html`<span class="env" style="--e:${env.color}">${env.short}</span>` : "";
+}
+
+export const folderDot = (color) => html`<span class="fdot" style="--f:${color}"></span>`;
+
+export const folderSwatch = (color) => html`<span class="nav-swatch" style="--f:${color}"></span>`;
+
+const pinMark = (link) => (link.pinned ? html`<span class="pinned" aria-label="Pinned">${icon("pinned")}</span>` : "");
+
+/** Grid tile. With `preview`, it is inert (used inside the link editor). */
+export function tile(link, { preview = false } = {}) {
+  const interactive = preview ? "" : html` tabindex="0" draggable="true" data-link-id="${link.id}"`;
+  return html`<div class="tile" role="link"${interactive} style="--c:${linkColor(link)}" title="${link.url}">
+    <div class="tile-band">
+      ${linkIcon(link, "tile-icon")}
+      <div class="tile-flags">${pinMark(link)}${environmentBadge(link.env)}</div>
+      <span class="tile-go">${icon("launch")}</span>
+    </div>
+    <div class="tile-body">
+      <div class="tile-name">${displayName(link)}</div>
+      <div class="tile-host">${prettyUrl(link.url)}</div>
+    </div>
+  </div>`;
+}
+
+/** List row. `showFolder` adds a folder column for views that mix folders. */
+export function row(link, { showFolder }) {
+  const folder = store.getFolder(link.folderId);
+  return html`<div class="row" role="link" tabindex="0" draggable="true" data-link-id="${link.id}" style="--c:${linkColor(link)}" title="${link.url}">
+    ${linkIcon(link, "row-icon")}
+    <div class="row-main">
+      <span class="row-name">${displayName(link)}${pinMark(link)}</span>
+      <span class="row-host">${prettyUrl(link.url)}</span>
+    </div>
+    <div class="row-env">${environmentBadge(link.env)}</div>
+    ${showFolder && html`<div class="row-folder">${folder && [folderDot(folder.color), folder.name]}</div>`}
+    <div class="row-time">${timeAgo(link.lastOpenedAt)}</div>
+  </div>`;
+}
