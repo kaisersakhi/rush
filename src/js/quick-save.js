@@ -1,11 +1,15 @@
 /**
  * The quick-save panel. A capture shortcut opens it over the browser with the
- * current tab; pick Later or Bookmarks and a folder, then press Return.
- * Folders come from the saved library; the main window does the actual saving.
+ * current tab; pick Later or Bookmarks and one of that list's folders, then
+ * press Return. Typing a name that isn't a folder offers to create it, in a
+ * colour Tab cycles through. Folders come from the saved library; the main
+ * window does the actual saving (and creating).
  */
 
 import { $, $$, html, render } from "./lib/html.js";
 import { isMac, keyLabel, hasModifier } from "./lib/platform.js";
+import { FOLDER_COLORS, nextFolderColor } from "./domain/colors.js";
+import { findFolderNamed, kindOf } from "./domain/folders.js";
 import { fuzzyScore } from "./domain/search.js";
 import { prettyUrl } from "./domain/url.js";
 import { hydrateIcons } from "./ui/icons.js";
@@ -13,8 +17,8 @@ import { hydrateIcons } from "./ui/icons.js";
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 
-/** The folder last saved into, preselected next time. Empty means no folder. */
-const LAST_FOLDER_KEY = "rush.quickSave.lastFolder";
+/** The folder last saved into for each list, preselected next time: its name, or empty for no folder. */
+const lastFolderKey = (list) => `rush.quickSave.lastFolder.${list}`;
 const NO_FOLDER = { id: null, name: "No folder" };
 
 const titleInput = $("#qs-title");
@@ -22,41 +26,68 @@ const filter = $("#qs-filter");
 const list = $("#qs-folders");
 
 let request = null;
+/** Every folder in the library; the panel shows the current list's. */
 let folders = [];
+/** The colour a folder created from the panel gets. */
+let newColor = FOLDER_COLORS[0];
 let results = [];
 let selected = 0;
 let saving = false;
 
+const listFolders = () => folders.filter((f) => kindOf(f) === request.list);
+
+/** The list's folders matching `query`, then an offer to create it when no folder has that exact name. */
 function matching(query) {
-  const all = [NO_FOLDER, ...folders];
+  const all = [NO_FOLDER, ...listFolders()];
   if (!query) return all;
-  return all
+  const matches = all
     .map((folder) => ({ folder, score: fuzzyScore(query, folder.name) }))
     .filter((s) => s.score > 0)
     .sort((a, b) => b.score - a.score)
     .map((s) => s.folder);
+  const exists = findFolderNamed(folders, request.list, query) || query.toLowerCase() === NO_FOLDER.name.toLowerCase();
+  return exists ? matches : [...matches, { create: true, name: query }];
 }
 
-function renderFolders() {
-  if (!results.length) {
-    render(list, html`<p class="pal-empty">No folder matches “${filter.value.trim()}”.</p>`);
-    return;
+const colorPicker = () => html`<span class="qs-colors" role="radiogroup" aria-label="Colour">
+  ${FOLDER_COLORS.map(
+    (color) => html`<button type="button" class="qs-color" style="--f:${color}" data-color="${color}" role="radio" aria-checked="${String(color === newColor)}" aria-label="${color}" tabindex="-1"></button>`
+  )}
+</span>`;
+
+function itemMarkup(folder, i) {
+  const isSelected = i === selected;
+  const attributes = html`role="option" data-index="${i}" aria-selected="${String(isSelected)}"`;
+  if (folder.create) {
+    return html`<div class="pal-item qs-create ${isSelected && "selected"}" ${attributes}>
+      <span class="qs-swatch" style="--f:${newColor}"></span>
+      <span class="pal-text"><span class="pal-name">Create “${folder.name}”</span></span>
+      ${isSelected && colorPicker()}
+    </div>`;
   }
-  render(
-    list,
-    results.map(
-      (folder, i) => html`<div class="pal-item ${i === selected && "selected"}" role="option" data-index="${i}" aria-selected="${String(i === selected)}">
-        <span class="qs-swatch ${!folder.id && "none"}" style="--f:${folder.color ?? "transparent"}"></span>
-        <span class="pal-text"><span class="pal-name">${folder.name}</span></span>
-      </div>`
-    )
-  );
+  return html`<div class="pal-item ${isSelected && "selected"}" ${attributes}>
+    <span class="qs-swatch ${!folder.id && "none"}" style="--f:${folder.color ?? "transparent"}"></span>
+    <span class="pal-text"><span class="pal-name">${folder.name}</span></span>
+  </div>`;
+}
+
+const creating = () => !!results[selected]?.create;
+
+function renderFolders() {
+  render(list, results.map(itemMarkup));
+  $("#qs-color-hint").hidden = !creating();
   $(".selected", list)?.scrollIntoView({ block: "nearest" });
 }
 
+/** Switches between Later and Bookmarks, each with its own folders, starting on the one last used there. */
 function setList(name) {
   request.list = name;
   for (const button of $$("[data-list]")) button.setAttribute("aria-pressed", String(button.dataset.list === name));
+  newColor = nextFolderColor(listFolders().length);
+  results = matching(filter.value.trim());
+  const last = localStorage.getItem(lastFolderKey(name)) || null;
+  selected = filter.value.trim() ? 0 : Math.max(0, results.findIndex((f) => f.id && f.name === last));
+  renderFolders();
 }
 
 function update() {
@@ -78,12 +109,8 @@ async function load() {
   }
   titleInput.value = request.title ?? "";
   $("#qs-host").textContent = prettyUrl(request.url);
-  setList(request.list);
   filter.value = "";
-  results = matching("");
-  const last = localStorage.getItem(LAST_FOLDER_KEY) || null;
-  selected = Math.max(0, results.findIndex((f) => f.id === last));
-  renderFolders();
+  setList(request.list);
   filter.focus();
 }
 
@@ -91,8 +118,13 @@ async function save() {
   const folder = results[selected];
   if (!request || !folder || saving) return;
   saving = true;
-  localStorage.setItem(LAST_FOLDER_KEY, folder.id ?? "");
-  const capture = { ...request, title: titleInput.value.trim() || null, folderId: folder.id };
+  localStorage.setItem(lastFolderKey(request.list), folder.create || folder.id ? folder.name : "");
+  const capture = {
+    ...request,
+    title: titleInput.value.trim() || null,
+    folderId: folder.id ?? null,
+    newFolder: folder.create ? { name: folder.name, color: newColor } : null,
+  };
   request = null;
   await invoke("quick_save", { capture });
 }
@@ -108,6 +140,12 @@ function move(step) {
   renderFolders();
 }
 
+function cycleColor(step) {
+  const i = FOLDER_COLORS.indexOf(newColor);
+  newColor = FOLDER_COLORS[(i + step + FOLDER_COLORS.length) % FOLDER_COLORS.length];
+  renderFolders();
+}
+
 document.documentElement.dataset.platform = isMac ? "mac" : "other";
 for (const kbd of $$("kbd")) kbd.textContent = keyLabel(kbd.textContent);
 hydrateIcons();
@@ -118,6 +156,10 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
     return save();
+  }
+  if (e.key === "Tab" && creating()) {
+    e.preventDefault();
+    return cycleColor(e.shiftKey ? -1 : 1);
   }
   if (hasModifier(e) && (e.key === "1" || e.key === "2")) {
     e.preventDefault();
@@ -136,6 +178,12 @@ filter.addEventListener("input", () => {
 });
 
 list.addEventListener("click", (e) => {
+  const swatch = e.target.closest("[data-color]");
+  if (swatch) {
+    newColor = swatch.dataset.color;
+    renderFolders();
+    return filter.focus();
+  }
   const item = e.target.closest(".pal-item");
   if (!item) return;
   selected = Number(item.dataset.index);

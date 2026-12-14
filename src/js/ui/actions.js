@@ -70,9 +70,22 @@ export async function refreshLink(link) {
   }
 }
 
+/** Handles a click on a folder's up/down button. Returns whether it was one. */
+export function moveFolderFromClick(e) {
+  const button = e.target.closest("[data-move-folder]");
+  if (!button) return false;
+  const { moveFolder: id, step } = button.dataset;
+  store.shiftFolder(id, Number(step) * (e.shiftKey ? Infinity : 1));
+  // The list re-rendered: keep focus on the button that moved, so arrows can be pressed again from the keyboard.
+  document.querySelector(`[data-move-folder="${CSS.escape(id)}"][data-step="${step}"]:not(:disabled)`)?.focus({ preventScroll: true });
+  return true;
+}
+
 export function deleteFolder(folder) {
+  const kind = store.folderKind(folder);
   const { restore, unfiled } = store.deleteFolder(folder.id);
-  const note = unfiled ? `. Its ${plural(unfiled, "link")} ${unfiled === 1 ? "is" : "are"} now unfiled` : "";
+  const item = LISTS[kind]?.item ?? "link";
+  const note = unfiled ? `. Its ${plural(unfiled, item)} ${unfiled === 1 ? "is" : "are"} now unfiled` : "";
   showToast(`Deleted ${folder.name}${note}`, { label: "Undo", run: restore });
 }
 

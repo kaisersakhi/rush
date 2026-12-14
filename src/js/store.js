@@ -8,6 +8,7 @@ import { debounce, uid } from "./lib/util.js";
 import { sortLinks } from "./domain/links.js";
 import { LISTS, byNewest, savePageInto } from "./domain/pages.js";
 import { DEFAULT_REMINDER } from "./domain/later.js";
+import { LINK_FOLDERS, findFolderNamed, kindOf, splitSharedFolders } from "./domain/folders.js";
 
 /* ---------------------------------------------------------------- sections */
 
@@ -32,8 +33,10 @@ const RECENT_LIMIT = 40;
 
 /* ---------------------------------------------------------------- state */
 
+const LIBRARY_VERSION = 2;
+
 const emptyLibrary = () => ({
-  version: 1,
+  version: LIBRARY_VERSION,
   folders: [],
   links: [],
   pages: [],
@@ -58,13 +61,22 @@ function commit() {
   notify();
 }
 
+/** A saved library, brought up to date. Version 2 gave folders a kind. */
+function upgrade(saved) {
+  const upgraded = { ...emptyLibrary(), ...saved, prefs: { ...emptyLibrary().prefs, ...saved.prefs } };
+  if ((saved.version ?? 1) < 2) splitSharedFolders(upgraded, uid);
+  upgraded.version = LIBRARY_VERSION;
+  return upgraded;
+}
+
 export async function init({ onError }) {
   reportError = onError;
   try {
     const json = await loadLibrary();
     if (json) {
       const saved = JSON.parse(json);
-      library = { ...emptyLibrary(), ...saved, prefs: { ...emptyLibrary().prefs, ...saved.prefs } };
+      library = upgrade(saved);
+      if (saved.version !== LIBRARY_VERSION) persist();
     }
   } catch (e) {
     reportError(`Couldn't read your library: ${e}`);
@@ -91,7 +103,7 @@ export function replaceLibrary(json) {
   if (!saved || !Array.isArray(saved.links) || !Array.isArray(saved.folders)) {
     throw new Error("That backup isn't a Rush library");
   }
-  library = { ...emptyLibrary(), ...saved, prefs: { ...emptyLibrary().prefs, ...saved.prefs } };
+  library = upgrade(saved);
   currentSection = Section.ALL;
   persist.cancel();
   notify();
@@ -104,7 +116,10 @@ export const refresh = notify;
 /* ---------------------------------------------------------------- queries */
 
 export const allLinks = () => library.links;
-export const folders = () => library.folders;
+/** The folders of one kind: LINK_FOLDERS, or a saved-page list ("later", "bookmarks"). */
+export const folders = (kind) => library.folders.filter((f) => kindOf(f) === kind);
+export const allFolders = () => library.folders;
+export const folderKind = kindOf;
 export const prefs = () => library.prefs;
 export const getLink = (id) => library.links.find((l) => l.id === id) ?? null;
 export const getFolder = (id) => library.folders.find((f) => f.id === id) ?? null;
@@ -114,21 +129,38 @@ export const allPages = () => library.pages;
 export const getPage = (id) => library.pages.find((p) => p.id === id) ?? null;
 /** A list's pages, newest first. */
 export const pagesIn = (list) => byNewest(library.pages.filter((p) => p.list === list));
-export const pagesInFolder = (folderId, list) =>
-  byNewest(library.pages.filter((p) => p.folderId === folderId && (!list || p.list === list)));
+export const pagesInFolder = (folderId) => byNewest(library.pages.filter((p) => p.folderId === folderId));
 export const unreadCount = () => library.pages.filter((p) => p.list === Section.LATER && !p.readAt).length;
 export const isCollapsed = (groupKey) => !!library.prefs.collapsed[groupKey];
 
 export const section = () => currentSection;
 
+/** The saved-page list a section shows: Later, Bookmarks, or one of their folders. Null for link sections. */
+export function savedList(s = currentSection) {
+  if (Section.isSaved(s)) return s;
+  const folder = getFolder(Section.folderId(s));
+  return folder && kindOf(folder) !== LINK_FOLDERS ? kindOf(folder) : null;
+}
+
+/** The kind of folder that belongs in a section, e.g. for New folder. */
+export const folderKindFor = (s = currentSection) => savedList(s) ?? LINK_FOLDERS;
+
 /** Lanes need folders to lay out side by side, so they only apply in All links when there are some. */
-export const lanesAvailable = () => currentSection === Section.ALL && library.folders.length > 0;
+export const lanesAvailable = () => currentSection === Section.ALL && folders(LINK_FOLDERS).length > 0;
 export const VIEWS = ["grid", "list", "lanes"];
 /** The view actually shown: the saved preference, with lanes falling back to the grid where they don't apply. */
 export const view = () => (library.prefs.view === "lanes" && !lanesAvailable() ? "grid" : library.prefs.view);
 
 /** Sidebar order, used for ⌘1–9. */
-export const sectionOrder = () => [Section.ALL, Section.PINNED, Section.RECENT, Section.LATER, Section.BOOKMARKS, ...library.folders.map((f) => Section.folder(f.id))];
+export const sectionOrder = () => {
+  const folderSections = (kind) => folders(kind).map((f) => Section.folder(f.id));
+  return [
+    Section.ALL, Section.PINNED, Section.RECENT,
+    Section.LATER, ...folderSections(Section.LATER),
+    Section.BOOKMARKS, ...folderSections(Section.BOOKMARKS),
+    ...folderSections(LINK_FOLDERS),
+  ];
+};
 
 export function sectionTitle(s = currentSection) {
   if (s === Section.PINNED) return "Pinned";
@@ -156,7 +188,7 @@ export function linksIn(s = currentSection) {
  * unless `keepEmptyFolders`, which keeps empty folders (never an empty Unfiled) so they can take drops.
  */
 export function groupByFolder(links, { keepEmptyFolders = false } = {}) {
-  const groups = library.folders.map((folder) => ({
+  const groups = folders(LINK_FOLDERS).map((folder) => ({
     key: folder.id,
     folder,
     links: links.filter((l) => l.folderId === folder.id),
@@ -251,8 +283,18 @@ export function placeLink(id, targetId, { after, joinFolder }) {
 
 /* ---------------------------------------------------------------- saved pages */
 
-/** Saves to Later or Bookmarks. Returns { page, isNew }. */
-export function savePage(capture) {
+/**
+ * Saves to Later or Bookmarks. Returns { page, isNew }. A capture can carry
+ * `newFolder: { name, color }` to file it in a folder made for it (or the one of that name already in the list).
+ */
+export function savePage({ newFolder, ...capture }) {
+  if (newFolder?.name?.trim()) {
+    const name = newFolder.name.trim();
+    const folder = findFolderNamed(library.folders, capture.list, name) ?? addFolder({ name, color: newFolder.color, kind: capture.list });
+    capture.folderId = folder.id;
+  } else if (capture.folderId && kindOf(getFolder(capture.folderId)) !== capture.list) {
+    capture.folderId = null;
+  }
   const result = savePageInto(library.pages, capture, { id: uid() });
   commit();
   return result;
@@ -266,10 +308,14 @@ export function updatePage(id, changes) {
 
 export const setRead = (id, read) => updatePage(id, { readAt: read ? Date.now() : null });
 
-/** Moves a page to the other list, where it starts unread. */
 export const movePageToFolder = (id, folderId) => updatePage(id, { folderId: folderId || null });
 
-export const movePage = (id, list) => updatePage(id, { list, readAt: null, savedAt: Date.now() });
+/** Moves a page to the other list, where it starts unread, into that list's folder of the same name if there is one. */
+export function movePage(id, list) {
+  const folder = getFolder(getPage(id)?.folderId);
+  const match = folder && findFolderNamed(library.folders, list, folder.name);
+  updatePage(id, { list, readAt: null, savedAt: Date.now(), folderId: match?.id ?? null });
+}
 
 /** Removes a page and returns a function that puts it back. */
 export function deletePage(id) {
@@ -285,8 +331,8 @@ export function deletePage(id) {
 
 /* ---------------------------------------------------------------- folders */
 
-export function addFolder({ name, color }) {
-  const folder = { id: uid(), name, color };
+export function addFolder({ name, color, kind = LINK_FOLDERS }) {
+  const folder = { id: uid(), name, color, kind };
   library.folders.push(folder);
   commit();
   return folder;
@@ -298,7 +344,7 @@ export function updateFolder(id, changes) {
   commit();
 }
 
-/** Deletes a folder (its links and saved pages become unfiled) and returns a function that undoes it. */
+/** Deletes a folder (what was in it becomes unfiled). Returns how many things that unfiled, and a function that undoes it. */
 export function deleteFolder(id) {
   const index = library.folders.findIndex((f) => f.id === id);
   if (index < 0) return { restore: () => {}, unfiled: 0 };
@@ -310,7 +356,7 @@ export function deleteFolder(id) {
   if (Section.folderId(currentSection) === id) currentSection = Section.ALL;
   commit();
   return {
-    unfiled: unfiled.length,
+    unfiled: unfiled.length + unfiledPages.length,
     restore() {
       library.folders.splice(index, 0, folder);
       unfiled.forEach((l) => (l.folderId = id));
@@ -320,14 +366,22 @@ export function deleteFolder(id) {
   };
 }
 
-/** Moves a folder to where another one is in the sidebar. */
+/** Moves a folder to where another of its kind is, in the sidebar and the lanes. */
 export function placeFolder(id, targetId) {
   const from = library.folders.findIndex((f) => f.id === id);
   const to = library.folders.findIndex((f) => f.id === targetId);
-  if (from < 0 || to < 0 || from === to) return;
+  if (from < 0 || to < 0 || from === to || kindOf(library.folders[from]) !== kindOf(library.folders[to])) return;
   const [folder] = library.folders.splice(from, 1);
   library.folders.splice(to, 0, folder);
   commit();
+}
+
+/** Moves a folder `step` places earlier (negative) or later among its kind; ±Infinity moves it to the top or bottom. */
+export function shiftFolder(id, step) {
+  const siblings = folders(kindOf(getFolder(id)));
+  const from = siblings.findIndex((f) => f.id === id);
+  const to = Math.max(0, Math.min(siblings.length - 1, from + step));
+  if (from >= 0 && to !== from) placeFolder(id, siblings[to].id);
 }
 
 /* ---------------------------------------------------------------- preferences */

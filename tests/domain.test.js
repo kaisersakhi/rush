@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { findFolderNamed, kindOf, splitSharedFolders } from "../src/js/domain/folders.js";
 import { guessEnvironment } from "../src/js/domain/environments.js";
 import { nameFromMetadata, sortLinks } from "../src/js/domain/links.js";
 import { pageTitle, savePageInto } from "../src/js/domain/pages.js";
@@ -194,5 +195,56 @@ describe("aging", () => {
   it("says how long", () => {
     assert.equal(waitingFor(0, 15 * day), "2 weeks");
     assert.equal(waitingFor(0, 95 * day), "3 months");
+  });
+});
+
+describe("splitSharedFolders", () => {
+  const ids = () => {
+    let n = 0;
+    return () => `new${++n}`;
+  };
+
+  it("moves saved pages into Later and Bookmarks folders of the same name, after the original", () => {
+    const library = {
+      folders: [{ id: "a", name: "Acme", color: "#f00" }, { id: "b", name: "Home", color: "#0f0" }],
+      links: [{ id: "l1", folderId: "a" }],
+      pages: [
+        { id: "p1", list: "later", folderId: "a" },
+        { id: "p2", list: "bookmarks", folderId: "a" },
+        { id: "p3", list: "later", folderId: null },
+      ],
+    };
+    splitSharedFolders(library, ids());
+    assert.deepEqual(library.folders, [
+      { id: "a", name: "Acme", color: "#f00", kind: "links" },
+      { id: "new1", name: "Acme", color: "#f00", kind: "later" },
+      { id: "new2", name: "Acme", color: "#f00", kind: "bookmarks" },
+      { id: "b", name: "Home", color: "#0f0", kind: "links" },
+    ]);
+    assert.deepEqual(library.pages.map((p) => p.folderId), ["new1", "new2", null]);
+    assert.equal(library.links[0].folderId, "a");
+  });
+
+  it("drops a shared folder that only held pages, and leaves folders with a kind alone", () => {
+    const library = {
+      folders: [{ id: "a", name: "Reading" }, { id: "k", name: "Done", kind: "later" }],
+      links: [],
+      pages: [{ id: "p1", list: "bookmarks", folderId: "a" }, { id: "p2", list: "later", folderId: "k" }],
+    };
+    splitSharedFolders(library, ids());
+    assert.deepEqual(library.folders.map((f) => [f.id, f.kind]), [["new1", "bookmarks"], ["k", "later"]]);
+    assert.deepEqual(library.pages.map((p) => p.folderId), ["new1", "k"]);
+  });
+});
+
+describe("folder kinds", () => {
+  it("treats folders without a kind as link folders", () => {
+    assert.equal(kindOf({ id: "a" }), "links");
+    assert.equal(kindOf({ id: "a", kind: "later" }), "later");
+  });
+  it("finds a folder by name within one kind, ignoring case", () => {
+    const folders = [{ id: "a", name: "Acme" }, { id: "b", name: "Acme", kind: "later" }];
+    assert.equal(findFolderNamed(folders, "later", " acme ").id, "b");
+    assert.equal(findFolderNamed(folders, "bookmarks", "Acme"), null);
   });
 });

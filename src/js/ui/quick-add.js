@@ -1,6 +1,6 @@
 /**
  * Adding without the button: paste an address, or drop one in from a browser.
- * In Later or Bookmarks it is saved there straight away; elsewhere the link sheet opens.
+ * In Later or Bookmarks (or one of their folders) it is saved there straight away; elsewhere the link sheet opens.
  */
 
 import { $ } from "../lib/html.js";
@@ -23,9 +23,10 @@ function droppedAddress(dataTransfer) {
   return text.split(/\r?\n/).find((line) => line && !line.startsWith("#"));
 }
 
+/** In Later, Bookmarks or one of their folders, the page is saved there. */
 function add(url) {
-  const section = store.section();
-  if (store.Section.isSaved(section)) savePage({ url, title: "", list: section });
+  const list = store.savedList();
+  if (list) savePage({ url, title: "", list, folderId: store.Section.folderId(store.section()) });
   else openLinkEditor({ url });
 }
 

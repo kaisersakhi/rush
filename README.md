@@ -110,11 +110,11 @@ Next to your launcher links, Rush keeps two lists of saved pages:
 - **Later** is a queue for anything you want to come back to: an article to read, a product to try, a tab you'd otherwise leave open and forget. When you're done with something, tick its ✓ and it moves to the **Done** group. To keep it instead, right-click it and choose **Move to Bookmarks**, or **Add to launcher** if you'll open it every day.
 - **Bookmarks** are pages worth keeping for reference.
 
-Saved pages can go in your folders, next to that project's links. To file one, right-click it or drag it onto a folder in the sidebar.
+Later and Bookmarks each have their own folders, separate from your link folders and listed under them in the sidebar. To file a page, right-click it or drag it onto one of its list's folders. To add a folder, right-click Later or Bookmarks, or create one as you save (below).
 
 ### Saving from your browser
 
-- **Shortcuts (macOS):** in any browser, press ⌃⌥⌘L to save the current tab to Later, or ⌃⌥⌘B to save it to Bookmarks. A small panel opens over the browser. Pick a folder (the one you used last is already selected) and press ↵, or press Esc to cancel. This works in Safari, Chrome, Arc, Brave, Edge, Vivaldi and Opera. The first time, macOS asks whether Rush may control your browser. Firefox can't share its current tab, so there you copy the address first (⌘L, then ⌘C) and then press the shortcut.
+- **Shortcuts (macOS):** in any browser, press ⌃⌥⌘L to save the current tab to Later, or ⌃⌥⌘B to save it to Bookmarks. A small panel opens over the browser. Pick a folder (the one you used last is already selected) and press ↵, or press Esc to cancel. To file it in a new folder, type the folder's name, choose **Create**, press Tab to change its colour, then press ↵. This works in Safari, Chrome, Arc, Brave, Edge, Vivaldi and Opera. The first time, macOS asks whether Rush may control your browser. Firefox can't share its current tab, so there you copy the address first (⌘L, then ⌘C) and then press the shortcut.
 - **Bookmarklets (any browser and system):** open Later, click **Save from your browser**, and drag the two bookmarklets to your browser's bookmarks bar. Clicking one saves the page you're on, unfiled. Your browser asks whether to open Rush the first time.
 
 Rush has to be running for these to work. On macOS, closing the window keeps Rush running; click its Dock icon to bring the window back, or press ⌘Q to quit.
@@ -165,7 +165,7 @@ On Windows and Linux, use Ctrl wherever this table says ⌘, and Shift for ⇧.
 | Arrow keys, ↵ | Move between links, open one |
 | ⌘E · ⌘D · ⌘⌫ | Edit · pin · delete the selected link |
 | ⌘1–9 | Switch sidebar section |
-| ⌘\\ | Switch between grid, list and lanes (lanes in All links) |
+| ⌘\\ | Switch between grid, list and lanes (lanes in All links; drag a lane's header to reorder folders) |
 | ⌘, | Backups |
 | ? | Help |
 | ⌃⌥⌘L / ⌃⌥⌘B, in any app (macOS) | Save the current browser tab to Later / Bookmarks |

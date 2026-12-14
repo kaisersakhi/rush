@@ -12,6 +12,7 @@ import * as store from "../store.js";
 import { deleteLink } from "./actions.js";
 import { tile } from "./components.js";
 import { openFolderEditor } from "./folder-editor.js";
+import { LINK_FOLDERS } from "../domain/folders.js";
 import { focusLink } from "./focus.js";
 import { fetchSiteDetails } from "./site-details.js";
 import { hasModifier } from "../lib/platform.js";
@@ -65,7 +66,7 @@ function template(d) {
         <span class="field-label">Folder</span>
         <select name="folder">
           <option value="">Unfiled</option>
-          ${store.folders().map((f) => html`<option value="${f.id}" ${f.id === d.folderId && html`selected`}>${f.name}</option>`)}
+          ${store.folders(LINK_FOLDERS).map((f) => html`<option value="${f.id}" ${f.id === d.folderId && html`selected`}>${f.name}</option>`)}
           <option value="${NEW_FOLDER}">New folder…</option>
         </select>
       </label>
@@ -115,7 +116,9 @@ function template(d) {
  * optionally starting from `url` and `folderId`.
  */
 export function openLinkEditor({ link = null, url = "", folderId } = {}) {
-  const defaultFolder = folderId ?? store.Section.folderId(store.section());
+  // In a Later or Bookmarks folder, a new link starts unfiled: those folders don't hold links.
+  const sectionFolder = store.savedList() ? null : store.Section.folderId(store.section());
+  const defaultFolder = folderId ?? sectionFolder;
   draft = createDraft(link, { url, folderId: defaultFolder });
   render(dialog, template(draft));
   form = $("form", dialog);
@@ -281,6 +284,7 @@ function folderChanged(e) {
   }
   select.value = draft.folderId ?? "";
   openFolderEditor({
+    kind: LINK_FOLDERS,
     onCreate(folder) {
       draft.folderId = folder.id;
       select.insertBefore(new Option(folder.name, folder.id, true, true), select.lastElementChild);

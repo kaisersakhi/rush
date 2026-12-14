@@ -30,6 +30,8 @@ const PATHS = {
   stop: '<rect x="4" y="4" width="8" height="8" rx="1.5"/>',
   terminal: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="m5 6.5 2 1.5-2 1.5M8.5 10H11"/>',
   launch: '<path d="M5.5 10.5 11 5M6.5 5H11v4.5"/>',
+  up: '<path d="M8 12.75v-9.5M4 7.25l4-4 4 4"/>',
+  down: '<path d="M8 3.25v9.5M4 8.75l4 4 4-4"/>',
 };
 
 export function icon(name) {

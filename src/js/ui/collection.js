@@ -3,13 +3,13 @@
 import { $, $$, html, render } from "../lib/html.js";
 import { plural } from "../lib/util.js";
 import { SORT_OPTIONS } from "../domain/links.js";
-import { LISTS } from "../domain/pages.js";
+import { LINK_FOLDERS } from "../domain/folders.js";
 import * as store from "../store.js";
-import { openLink, openPage, toggleRead } from "./actions.js";
+import { moveFolderFromClick, openLink, openPage, toggleRead } from "./actions.js";
 import { openCaptureHelp } from "./capture-help.js";
 import { openReminder, reminderSummary } from "./later.js";
-import { folderDot, pageRow, row, tile } from "./components.js";
-import { showLinkMenu, showPageMenu, showSortMenu } from "./context-menus.js";
+import { folderDot, folderMoveButtons, pageRow, row, tile } from "./components.js";
+import { showFolderMenu, showLinkMenu, showPageMenu, showSortMenu } from "./context-menus.js";
 import { focusedLinkElement, focusedPageElement, linkElement, pageElement } from "./focus.js";
 import { icon } from "./icons.js";
 import { openLinkEditor } from "./link-editor.js";
@@ -20,11 +20,20 @@ const content = $("#content");
 
 /* ---------------------------------------------------------------- toolbar */
 
+/** A saved-page section's pages: a whole list, or one of its folders. */
+function sectionPages() {
+  const folderId = Section.folderId(store.section());
+  return folderId ? store.pagesInFolder(folderId) : store.pagesIn(store.savedList());
+}
+
 function subtitle(links) {
-  const section = store.section();
-  if (section === Section.LATER) return store.unreadCount() ? `${store.unreadCount()} waiting` : "";
-  if (section === Section.BOOKMARKS) {
-    const count = store.pagesIn(section).length;
+  const list = store.savedList();
+  if (list === Section.LATER) {
+    const waiting = sectionPages().filter((p) => !p.readAt).length;
+    return waiting ? `${waiting} waiting` : "";
+  }
+  if (list === Section.BOOKMARKS) {
+    const count = sectionPages().length;
     return count ? plural(count, "bookmark") : "";
   }
   return links.length ? plural(links.length, "link") : "";
@@ -33,7 +42,7 @@ function subtitle(links) {
 function renderToolbar(links) {
   const { sort } = store.prefs();
   const view = store.view();
-  const saved = Section.isSaved(store.section());
+  const saved = !!store.savedList();
   $("#title").textContent = store.sectionTitle();
   $("#subtitle").textContent = subtitle(links);
 
@@ -76,23 +85,29 @@ function groupMarkup({ key, folder, links }) {
         <span class="count">${links.length}</span>
       </button>
       <span class="rule"></span>
+      ${folder && folderMoveButtons(folder)}
     </header>
     ${!collapsed && linksMarkup(links, { showFolder: false })}
   </section>`;
 }
 
-/** Lanes: one column per folder, side by side. A collapsed lane folds into a narrow strip. */
+/**
+ * Lanes: a card per folder, only as tall as its links, flowing into columns so
+ * short folders stack. A folded lane is just its header. Drag a header to reorder folders.
+ */
 function laneMarkup({ key, folder, links }) {
   const collapsed = store.isCollapsed(key);
   const name = folder?.name ?? "Unfiled";
-  return html`<section class="lane ${collapsed && "collapsed"}" data-drop-folder="${folder?.id ?? ""}">
+  const folderAttributes = folder ? html` data-folder-id="${folder.id}"` : "";
+  return html`<section class="lane ${collapsed && "collapsed"}" data-drop-folder="${folder?.id ?? ""}"${folderAttributes}>
     <header class="lane-head">
-      <button type="button" class="group-toggle" data-toggle-group="${key}" aria-expanded="${String(!collapsed)}" title="${collapsed ? `Show ${name}` : `Fold ${name}`}">
+      <button type="button" class="group-toggle" ${folder && html`draggable="true"`} data-toggle-group="${key}" aria-expanded="${String(!collapsed)}" title="${collapsed ? `Show ${name}` : `Fold ${name}`}">
         <span class="chev">${icon("chevron")}</span>
         ${folder ? folderDot(folder.color) : html`<span class="fdot none"></span>`}
         <h2>${name}</h2>
         <span class="count">${links.length}</span>
       </button>
+      ${folder && folderMoveButtons(folder)}
     </header>
     ${!collapsed &&
     html`<div class="lane-body">
@@ -155,6 +170,13 @@ const captureHelpButton = (label) => html`<button type="button" class="primary" 
 
 function savedEmptyMarkup(list) {
   const later = list === Section.LATER;
+  if (Section.folderId(store.section())) {
+    return html`<div class="empty">
+      <h2>${store.sectionTitle()} is empty</h2>
+      <p>Pick this folder when you save from your browser, or drag ${later ? "pages" : "bookmarks"} onto it in the sidebar.</p>
+      ${captureHelpButton("Save from your browser")}
+    </div>`;
+  }
   return html`<div class="empty">
     <h2>${later ? "Nothing saved for later" : "No bookmarks yet"}</h2>
     <p>${later
@@ -165,9 +187,10 @@ function savedEmptyMarkup(list) {
 }
 
 function savedMarkup(list) {
-  const pages = store.pagesIn(list);
+  const pages = sectionPages();
   if (!pages.length) return savedEmptyMarkup(list);
-  const rows = (some) => html`<div class="rows">${some.map((p) => pageRow(p, { showFolder: true }))}</div>`;
+  const showFolder = !Section.folderId(store.section());
+  const rows = (some) => html`<div class="rows">${some.map((p) => pageRow(p, { showFolder }))}</div>`;
   if (list === Section.BOOKMARKS) return rows(pages);
 
   const unread = pages.filter((p) => !p.readAt);
@@ -175,39 +198,21 @@ function savedMarkup(list) {
   return [
     unread.length
       ? rows(unread)
-      : html`<div class="empty"><h2>All caught up</h2><p>Everything you saved to ${LISTS[list].label} is done.</p></div>`,
+      : html`<div class="empty"><h2>All caught up</h2><p>Everything you saved to ${store.sectionTitle()} is done.</p></div>`,
     read.length > 0 && readGroupMarkup(read),
   ];
 }
 
-/** Below a folder's links: its unread Later pages, then its bookmarks. */
-function folderPagesMarkup(folderId) {
-  const later = store.pagesInFolder(folderId, Section.LATER).filter((p) => !p.readAt);
-  const bookmarks = store.pagesInFolder(folderId, Section.BOOKMARKS);
-  const group = (list, pages) =>
-    pages.length > 0 &&
-    html`<section class="group page-group">
-      <header class="group-head">
-        <span class="group-label">${icon(list)}<h2>${LISTS[list].label}</h2><span class="count">${pages.length}</span></span>
-        <span class="rule"></span>
-      </header>
-      <div class="rows">${pages.map((p) => pageRow(p))}</div>
-    </section>`;
-  return [group(Section.LATER, later), group(Section.BOOKMARKS, bookmarks)];
-}
-
 function contentMarkup(links) {
   const section = store.section();
-  if (Section.isSaved(section)) return savedMarkup(section);
-  const folderId = Section.folderId(section);
-  if (folderId) {
-    const pages = folderPagesMarkup(folderId);
-    if (!links.length && !pages.some(Boolean)) return emptyMarkup();
-    return [links.length > 0 && linksMarkup(links, { showFolder: false }), pages];
-  }
+  const list = store.savedList(section);
+  if (list) return savedMarkup(list);
   if (!links.length) return emptyMarkup();
   if (store.view() === "lanes") return lanesMarkup(links);
-  if (section === Section.ALL && store.folders().length) return store.groupByFolder(links).map(groupMarkup);
+  if (section === Section.ALL && store.folders(LINK_FOLDERS).length) {
+    // In the grid, small folders sit side by side instead of each taking a full row.
+    return html`<div class="groups ${store.view() === "grid" && "compact"}">${store.groupByFolder(links).map(groupMarkup)}</div>`;
+  }
   return linksMarkup(links, { showFolder: mixesFolders(section) });
 }
 
@@ -217,7 +222,6 @@ export function renderCollection() {
   const focusedPageId = focusedPageElement()?.dataset.pageId;
   renderToolbar(links);
   render(content, contentMarkup(links));
-  content.classList.toggle("has-lanes", store.view() === "lanes" && !!$(".lanes", content));
   if (focusedId) linkElement(focusedId)?.focus({ preventScroll: true });
   if (focusedPageId) pageElement(focusedPageId)?.focus({ preventScroll: true });
 }
@@ -229,6 +233,7 @@ const pageAt = (target) => store.getPage(target.closest("[data-page-id]")?.datas
 
 export function installCollection() {
   content.addEventListener("click", (e) => {
+    if (moveFolderFromClick(e)) return;
     const group = e.target.closest("[data-toggle-group]");
     if (group) return store.toggleCollapsed(group.dataset.toggleGroup);
     if (e.target.closest("[data-add-link]")) return openLinkEditor();
@@ -242,6 +247,11 @@ export function installCollection() {
   });
 
   content.addEventListener("contextmenu", (e) => {
+    const laneFolder = e.target.closest(".lane-head") && store.getFolder(e.target.closest(".lane")?.dataset.folderId);
+    if (laneFolder) {
+      e.preventDefault();
+      return showFolderMenu(laneFolder, { x: e.clientX, y: e.clientY });
+    }
     const page = pageAt(e.target);
     if (page) {
       e.preventDefault();

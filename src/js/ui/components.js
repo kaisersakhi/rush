@@ -30,6 +30,17 @@ export const folderDot = (color) => html`<span class="fdot" style="--f:${color}"
 
 export const folderSwatch = (color) => html`<span class="nav-swatch" style="--f:${color}"></span>`;
 
+/** Up and down buttons that reorder a folder among its kind. Shift-click goes all the way. */
+export function folderMoveButtons(folder) {
+  const siblings = store.folders(store.folderKind(folder));
+  const position = siblings.indexOf(folder);
+  const button = (step, glyph, label, disabled) =>
+    html`<button type="button" class="icon-btn" data-move-folder="${folder.id}" data-step="${step}" title="${label} (⇧-click: all the way)" aria-label="${label}: ${folder.name}" ${disabled && html`disabled`}>${icon(glyph)}</button>`;
+  return html`<span class="move-btns">
+    ${button(-1, "up", "Move up", position <= 0)}${button(1, "down", "Move down", position >= siblings.length - 1)}
+  </span>`;
+}
+
 /** Dev-server links: a dot that is green while Rush's server runs, and pulses while it starts. */
 function serverMark(link) {
   if (!link.server) return "";

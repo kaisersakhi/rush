@@ -32,7 +32,7 @@ function template() {
       <section>
         <h3>Links</h3>
         <p>Links are the apps and sites you open every day. Add one with <strong>Add link</strong>, by pasting an address anywhere in the window, or by dragging a link in from your browser. Rush fills in the name and icon and guesses the environment (Production, Staging…) from the address. Click a tile to open it in your default browser.</p>
-        <p>Group links into <strong>folders</strong> by project, client or team. Drag a link onto a folder or onto Pinned to file it. Right-click a folder to open all its links at once.</p>
+        <p>Group links into <strong>folders</strong> by project, client or team. Drag a link onto a folder or onto Pinned to file it. Right-click a folder to open all its links at once, or to change its name and colour. In the lanes view each folder is a card only as tall as its links; drag a card by its header to reorder your folders.</p>
       </section>
 
       <section>
@@ -43,9 +43,9 @@ function template() {
 
       <section>
         <h3>Later and Bookmarks</h3>
-        <p><strong>Later</strong> is a queue for anything you want to come back to: an article to read, a product to try, a tab you would otherwise leave open. Mark one done with its ✓ and it moves to the Done group, or keep it by moving it to Bookmarks or adding it to the launcher. Items waiting more than two weeks are marked, and Rush can remind you weekly. <strong>Bookmarks</strong> are pages worth keeping. Both can go in your folders.</p>
+        <p><strong>Later</strong> is a queue for anything you want to come back to: an article to read, a product to try, a tab you would otherwise leave open. Mark one done with its ✓ and it moves to the Done group, or keep it by moving it to Bookmarks or adding it to the launcher. Items waiting more than two weeks are marked, and Rush can remind you weekly. <strong>Bookmarks</strong> are pages worth keeping. Each has its own folders, listed under it in the sidebar and separate from your link folders. Right-click Later or Bookmarks to add one.</p>
         <p>${isMac
-          ? html`Save the page you're reading without leaving your browser: press <kbd>⌃⌥⌘L</kbd> for Later or <kbd>⌃⌥⌘B</kbd> for Bookmarks, pick a folder and press <kbd>↵</kbd>. Bookmarklets work in any browser.`
+          ? html`Save the page you're reading without leaving your browser: press <kbd>⌃⌥⌘L</kbd> for Later or <kbd>⌃⌥⌘B</kbd> for Bookmarks, pick a folder, or type a new folder's name to create it, and press <kbd>↵</kbd>. Bookmarklets work in any browser.`
           : "Save the page you're reading with a bookmarklet, without leaving your browser."}</p>
         <button type="button" class="ghost" data-capture-help>Set up saving from your browser</button>
       </section>

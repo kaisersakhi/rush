@@ -1,6 +1,9 @@
 import { host } from "./url.js";
 
-export const FOLDER_COLORS = ["#0090FF", "#30A46C", "#E2A336", "#E5484D", "#8E4EC6", "#12A594", "#D6409F", "#8B8D98"];
+export const FOLDER_COLORS = ["#0090FF", "#30A46C", "#E2A336", "#F76B15", "#E5484D", "#8E4EC6", "#12A594", "#D6409F", "#8B8D98"];
+
+/** A colour for the next folder, cycling through the presets. */
+export const nextFolderColor = (count) => FOLDER_COLORS[count % FOLDER_COLORS.length];
 
 function hue(text) {
   let hash = 0;

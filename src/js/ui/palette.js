@@ -5,6 +5,7 @@ import { plural } from "../lib/util.js";
 import { environmentById } from "../domain/environments.js";
 import { displayName, sortLinks } from "../domain/links.js";
 import { LISTS, pageTitle } from "../domain/pages.js";
+import { LINK_FOLDERS } from "../domain/folders.js";
 import { fuzzyScore } from "../domain/search.js";
 import { host, looksLikeUrl, normalizeUrl, prettyUrl } from "../domain/url.js";
 import * as store from "../store.js";
@@ -63,7 +64,7 @@ function pageScore(query, page) {
 function search(query) {
   const scored = [
     ...store.allLinks().map((link) => ({ score: linkScore(query, link), result: { kind: "link", link } })),
-    ...store.folders().map((folder) => ({ score: fuzzyScore(query, folder.name) * 0.9, result: { kind: "folder", folder } })),
+    ...store.allFolders().map((folder) => ({ score: fuzzyScore(query, folder.name) * 0.9, result: { kind: "folder", folder } })),
     ...store.allPages().map((page) => ({ score: pageScore(query, page), result: { kind: "page", page } })),
   ];
   const matches = scored
@@ -82,6 +83,13 @@ function search(query) {
 function pageFolder(page) {
   const folder = store.getFolder(page.folderId);
   return folder && html`<span class="pal-folder">${folderDot(folder.color)}${folder.name}</span>`;
+}
+
+function folderSummary(folder) {
+  const kind = store.folderKind(folder);
+  if (kind === LINK_FOLDERS) return `Folder with ${plural(store.linksInFolder(folder.id).length, "link")}`;
+  const { label, item } = LISTS[kind];
+  return `${label} folder with ${plural(store.pagesInFolder(folder.id).length, item)}`;
 }
 
 function resultMarkup(result, index) {
@@ -108,10 +116,9 @@ function resultMarkup(result, index) {
     </div>`;
   }
   if (result.kind === "folder") {
-    const count = store.linksInFolder(result.folder.id).length;
     return html`<div class="${cls}" ${attributes}>
       <span class="pal-icon pal-glyph">${folderSwatch(result.folder.color)}</span>
-      <span class="pal-text"><span class="pal-name">${result.folder.name}</span><span class="pal-sub">Folder with ${plural(count, "link")}</span></span>
+      <span class="pal-text"><span class="pal-name">${result.folder.name}</span><span class="pal-sub">${folderSummary(result.folder)}</span></span>
     </div>`;
   }
   return html`<div class="${cls}" ${attributes}>

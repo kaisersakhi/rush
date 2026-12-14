@@ -50,6 +50,15 @@ pub struct Capture {
     /// A folder in the library, or none to leave the page unfiled.
     #[serde(default)]
     pub folder_id: Option<String>,
+    /// A folder the quick-save panel asked to create and file the page in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_folder: Option<NewFolder>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NewFolder {
+    pub name: String,
+    pub color: String,
 }
 
 #[derive(Default)]
@@ -101,6 +110,7 @@ pub fn from_link(link: &Url) -> Option<Capture> {
         title: param("title"),
         list: param("list").map_or(Some(List::Later), |l| List::parse(&l))?,
         folder_id: None,
+        new_folder: None,
     })
 }
 
@@ -152,7 +162,7 @@ pub mod shortcuts {
         match active_tab::current() {
             Some(tab) => quick_save::open(
                 app,
-                Capture { url: tab.url, title: tab.title, list, folder_id: None },
+                Capture { url: tab.url, title: tab.title, list, folder_id: None, new_folder: None },
             ),
             None => notify(
                 app,

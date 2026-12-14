@@ -1,12 +1,14 @@
 /**
  * Rearranging by dragging: links onto folders or Pinned, links between links
- * (manual order), and folders within the sidebar. Dragging a link out of the
+ * (manual order), saved pages onto folders of their list, and folders among
+ * their kind, in the sidebar or by a lane's header. Dragging a link out of the
  * window carries its URL, so it can be dropped into a browser.
  */
 
 import { $$ } from "../lib/html.js";
 import { displayName } from "../domain/links.js";
 import { pageTitle } from "../domain/pages.js";
+import { LINK_FOLDERS } from "../domain/folders.js";
 import * as store from "../store.js";
 import { showToast } from "./toast.js";
 
@@ -44,20 +46,37 @@ function startDrag(e) {
   } else if (folderEl) {
     dragging = { folderId: folderEl.dataset.folderId };
     e.dataTransfer.effectAllowed = "move";
+    // A lane is dragged by its header but shows the whole lane.
+    const lane = folderEl.closest(".lane");
+    if (lane) {
+      const box = lane.getBoundingClientRect();
+      e.dataTransfer.setDragImage(lane, e.clientX - box.left, e.clientY - box.top);
+      requestAnimationFrame(() => lane.classList.add("dragging"));
+    }
   }
 }
 
 const canReorder = () => store.prefs().sort === "manual" && store.section() !== Section.RECENT;
 
+const kindOfFolderEl = (el) => store.folderKind(store.getFolder(el.dataset.folderId));
+
 /** Where the pointer would drop the current drag, or null if nowhere. */
 function dropTarget(e) {
   if (dragging?.folderId) {
     const folderEl = e.target.closest("[data-folder-id]");
-    return folderEl && folderEl.dataset.folderId !== dragging.folderId ? { kind: "folder-order", el: folderEl } : null;
+    const fits =
+      folderEl &&
+      folderEl.dataset.folderId !== dragging.folderId &&
+      kindOfFolderEl(folderEl) === store.folderKind(store.getFolder(dragging.folderId));
+    return fits ? { kind: "folder-order", el: folderEl } : null;
   }
 
-  const navFolder = e.target.closest("[data-folder-id]");
-  if (navFolder) return { kind: "into-folder", el: navFolder, folderId: navFolder.dataset.folderId };
+  // Things only go in folders of their kind: links in link folders, pages in their list's folders.
+  const navFolder = e.target.closest("#nav [data-folder-id]");
+  if (navFolder) {
+    const kind = dragging.pageId ? store.getPage(dragging.pageId)?.list : LINK_FOLDERS;
+    return kindOfFolderEl(navFolder) === kind ? { kind: "into-folder", el: navFolder, folderId: navFolder.dataset.folderId } : null;
+  }
   // Saved pages can only be filed into a folder in the sidebar.
   if (dragging.pageId) return null;
 

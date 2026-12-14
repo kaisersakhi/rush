@@ -115,11 +115,14 @@ dialog[open] { animation: pop 0.2s var(--ease); }
 
 /* ---------------------------------------------------------------- folder colour swatches */
 
-.swatches { display: flex; gap: 8px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .swatch { position: relative; width: 24px; height: 24px; border-radius: 50%; background: var(--f); }
 .swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; }
 .swatch:has(input:checked) { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--f); }
 .swatch:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 5px; }
+/* any other colour: a rainbow until one is picked, then that colour */
+.swatch-custom:not(.set) { background: conic-gradient(#e5484d, #e2a336, #30a46c, #12a594, #0090ff, #8e4ec6, #d6409f, #e5484d); }
+.swatch-custom input[type="color"] { z-index: 1; cursor: pointer; }
 
 /* ---------------------------------------------------------------- save from your browser */
 
